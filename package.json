@@ -1,0 +1,137 @@
+{
+  "name": "better-prompt",
+  "displayName": "Better Prompt",
+  "description": "Refine rough prompts into clear, structured prompts for chat tools.",
+  "version": "0.0.1",
+  "publisher": "open-community",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/open-community/better-prompt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/open-community/better-prompt/issues"
+  },
+  "homepage": "https://github.com/open-community/better-prompt#readme",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other",
+    "AI"
+  ],
+  "activationEvents": [
+    "onCommand:betterPrompt.refinePrompt",
+    "onCommand:betterPrompt.refineSelection",
+    "onCommand:betterPrompt.refineAndCopy",
+    "onCommand:betterPrompt.openPromptDraft",
+    "onView:betterPrompt.suggestionsView"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "betterPrompt.refinePrompt",
+        "title": "Better Prompt: Refine Prompt"
+      },
+      {
+        "command": "betterPrompt.refineSelection",
+        "title": "Better Prompt: Refine Selected Text"
+      },
+      {
+        "command": "betterPrompt.refineAndCopy",
+        "title": "Better Prompt: Refine + Copy Active Prompt"
+      },
+      {
+        "command": "betterPrompt.openPromptDraft",
+        "title": "Better Prompt: Open Prompt Draft"
+      },
+      {
+        "command": "betterPrompt.refreshSuggestions",
+        "title": "Better Prompt: Refresh Suggestions"
+      }
+    ],
+    "viewsContainers": {
+      "secondarySideBar": [
+        {
+          "id": "betterPrompt",
+          "title": "Better Prompt",
+          "icon": "media/better-prompt.svg"
+        }
+      ]
+    },
+    "views": {
+      "betterPrompt": [
+        {
+          "id": "betterPrompt.suggestionsView",
+          "name": "Suggestions"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Better Prompt",
+      "properties": {
+        "betterPrompt.defaultTone": {
+          "type": "string",
+          "enum": [
+            "professional",
+            "concise",
+            "detailed",
+            "friendly"
+          ],
+          "default": "professional",
+          "description": "Default tone used when refining prompts."
+        },
+        "betterPrompt.copyToClipboard": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically copy refined prompts to clipboard."
+        },
+        "betterPrompt.showOnboardingOnFirstRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a one-time onboarding message with quick start actions."
+        }
+      }
+    },
+    "menus": {
+      "editor/context": [
+        {
+          "command": "betterPrompt.refineSelection",
+          "group": "navigation"
+        },
+        {
+          "command": "betterPrompt.refineAndCopy",
+          "group": "navigation@2"
+        },
+        {
+          "command": "betterPrompt.openPromptDraft",
+          "group": "navigation@3"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "betterPrompt.refreshSuggestions",
+          "when": "view == betterPrompt.suggestionsView",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "lint": "eslint src --ext ts",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.12",
+    "@types/vscode": "^1.90.0",
+    "@typescript-eslint/eslint-plugin": "^7.8.0",
+    "@typescript-eslint/parser": "^7.8.0",
+    "eslint": "^8.57.0",
+    "typescript": "5.5.4",
+    "@vscode/vsce": "^3.0.0"
+  }
+}
