@@ -2,8 +2,8 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "0.0.1",
-  "publisher": "open-community",
+  "version": "0.0.2",
+  "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -25,7 +25,8 @@
     "onCommand:betterPrompt.refineSelection",
     "onCommand:betterPrompt.refineAndCopy",
     "onCommand:betterPrompt.openPromptDraft",
-    "onView:betterPrompt.suggestionsView"
+    "onView:betterPrompt.suggestionsView",
+    "onChatParticipant:better-prompt.chat"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -49,6 +50,25 @@
       {
         "command": "betterPrompt.refreshSuggestions",
         "title": "Better Prompt: Refresh Suggestions"
+      },
+      {
+        "command": "betterPrompt.copyGeneratedPrompt",
+        "title": "Better Prompt: Copy Generated Prompt"
+      }
+    ],
+    "chatParticipants": [
+      {
+        "id": "better-prompt.chat",
+        "name": "betterprompt",
+        "fullName": "Better Prompt",
+        "description": "Improve a draft prompt into stronger variants",
+        "isSticky": true,
+        "commands": [
+          {
+            "name": "bp",
+            "description": "Generate 3 stronger prompt options from your draft"
+          }
+        ]
       }
     ],
     "viewsContainers": {

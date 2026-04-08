@@ -15,6 +15,7 @@ Many users struggle to write effective prompts due to language barriers, uncerta
 - Show live suggestions in a right-side Better Prompt panel
 - Add real diagnostics (squiggles) in Prompt Draft documents
 - Offer quick fixes for missing role, context, constraints, and output format
+- Chat participant support with `/bp` to generate 3 stronger prompt options
 - Add structure automatically:
   - Role
   - Context
@@ -30,6 +31,14 @@ Many users struggle to write effective prompts due to language barriers, uncerta
 - `Better Prompt: Refine Selected Text` (`betterPrompt.refineSelection`)
 - `Better Prompt: Refine + Copy Active Prompt` (`betterPrompt.refineAndCopy`)
 - `Better Prompt: Open Prompt Draft` (`betterPrompt.openPromptDraft`)
+
+## Copilot Chat usage (`/bp`)
+
+In Copilot Chat, invoke Better Prompt and run the slash command:
+
+- `@betterprompt /bp <your draft prompt>`
+
+Better Prompt returns three improved prompt options and copy buttons. You can copy any option and paste it into your Copilot chat flow.
 
 ## Prompt Draft and Suggestions View
 

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import {
   analyzePrompt,
+  buildPromptVariants,
   refinePrompt,
   type PromptAnalysis,
   type PromptIssueCode,
@@ -9,6 +10,7 @@ import {
 
 const DIAGNOSTIC_SOURCE = "better-prompt";
 const ONBOARDING_STATE_KEY = "betterPrompt.onboardingSeen";
+const CHAT_PARTICIPANT_ID = "better-prompt.chat";
 
 const ISSUE_TEMPLATES: Record<PromptIssueCode, string> = {
   missingRole: "Role:\nYou are a senior domain expert for this task.",
@@ -248,13 +250,13 @@ async function maybeShowOnboarding(context: vscode.ExtensionContext): Promise<vo
 
   const openDraft = "Open Prompt Draft";
   const openSuggestions = "Open Suggestions";
-  const refineNow = "Refine + Copy Now";
+  const tryChatCommand = "Try /bp in Chat";
 
   const selected = await vscode.window.showInformationMessage(
-    "Welcome to Better Prompt. Start with a Prompt Draft, view live Suggestions, or run Refine + Copy on your current prompt.",
+    "Welcome to Better Prompt. Start with a Prompt Draft, view live Suggestions, or try @betterprompt /bp in Copilot Chat.",
     openDraft,
     openSuggestions,
-    refineNow
+    tryChatCommand
   );
 
   if (selected === openDraft) {
@@ -268,9 +270,22 @@ async function maybeShowOnboarding(context: vscode.ExtensionContext): Promise<vo
     return;
   }
 
-  if (selected === refineNow) {
-    await vscode.commands.executeCommand("betterPrompt.refineAndCopy");
+  if (selected === tryChatCommand) {
+    await vscode.commands.executeCommand("workbench.action.chat.open");
   }
+}
+
+function formatVariantMarkdown(index: number, title: string, rationale: string, prompt: string): string {
+  const escaped = prompt.replace(/```/g, "``\\`");
+  return [
+    `### Option ${index}: ${title}`,
+    rationale,
+    "",
+    "```text",
+    escaped,
+    "```",
+    ""
+  ].join("\n");
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -324,6 +339,19 @@ export function activate(context: vscode.ExtensionContext): void {
       }
 
       await showRefinedPromptInternal(source, true);
+    }
+  );
+
+  const copyGeneratedPromptCommand = vscode.commands.registerCommand(
+    "betterPrompt.copyGeneratedPrompt",
+    async (promptText: string) => {
+      if (!promptText || promptText.trim().length === 0) {
+        vscode.window.showWarningMessage("No generated prompt was provided to copy.");
+        return;
+      }
+
+      await vscode.env.clipboard.writeText(promptText);
+      vscode.window.showInformationMessage("Copied prompt to clipboard.");
     }
   );
 
@@ -405,6 +433,44 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
+  const chatHandler: vscode.ChatRequestHandler = async (
+    request,
+    _chatContext,
+    stream,
+    _token
+  ): Promise<vscode.ChatResult> => {
+    const promptText = request.prompt.trim();
+
+    if (request.command && request.command !== "bp") {
+      stream.markdown("Use `/bp` with this participant to generate improved prompt options.");
+      return { metadata: { command: request.command } };
+    }
+
+    if (promptText.length === 0) {
+      stream.markdown("Please provide a draft prompt after `/bp` so I can improve it.");
+      return { metadata: { command: "bp" } };
+    }
+
+    stream.progress("Analyzing your prompt and generating stronger variants...");
+
+    const variants = buildPromptVariants(promptText, getConfiguredTone());
+    stream.markdown("## Better Prompt suggestions\nCopy any option and paste it into Copilot chat.");
+
+    variants.forEach((variant, index) => {
+      stream.markdown(formatVariantMarkdown(index + 1, variant.title, variant.rationale, variant.prompt));
+      stream.button({
+        command: "betterPrompt.copyGeneratedPrompt",
+        title: `Copy Option ${index + 1}`,
+        arguments: [variant.prompt]
+      });
+    });
+
+    return { metadata: { command: "bp" } };
+  };
+
+  const participant = vscode.chat.createChatParticipant(CHAT_PARTICIPANT_ID, chatHandler);
+  participant.iconPath = vscode.Uri.joinPath(context.extensionUri, "media", "better-prompt.svg");
+
   const treeRegistration = vscode.window.registerTreeDataProvider("betterPrompt.suggestionsView", suggestionsProvider);
   const codeActionRegistration = vscode.languages.registerCodeActionsProvider(
     [
@@ -441,11 +507,13 @@ export function activate(context: vscode.ExtensionContext): void {
     onActiveEditorChanged,
     onTextChanged,
     refineAndCopyCommand,
+    copyGeneratedPromptCommand,
     refinePromptCommand,
     refineSelectionCommand,
     openPromptDraftCommand,
     applyIssueFixCommand,
-    refreshSuggestionsCommand
+    refreshSuggestionsCommand,
+    participant
   );
 }
 

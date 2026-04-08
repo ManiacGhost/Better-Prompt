@@ -21,6 +21,12 @@ export interface PromptAnalysis {
   score: number;
 }
 
+export interface PromptVariant {
+  title: string;
+  rationale: string;
+  prompt: string;
+}
+
 interface PromptSignals {
   hasRole: boolean;
   hasContext: boolean;
@@ -169,4 +175,53 @@ export function refinePrompt(rawPrompt: string, tone: PromptTone): RefinementRes
     summary,
     followUpQuestions
   };
+}
+
+export function buildPromptVariants(rawPrompt: string, tone: PromptTone): PromptVariant[] {
+  const base = refinePrompt(rawPrompt, tone).refinedPrompt;
+
+  const implementationPrompt = [
+    base,
+    "",
+    "Implementation Emphasis:",
+    "- Produce an implementation-first response.",
+    "- Include concrete steps and exact deliverables.",
+    "- Highlight edge cases and validation checks."
+  ].join("\n");
+
+  const planningPrompt = [
+    base,
+    "",
+    "Planning Emphasis:",
+    "- Start with a short plan before implementation details.",
+    "- Include risks, assumptions, and trade-offs.",
+    "- End with a recommended next action."
+  ].join("\n");
+
+  const conciseExecutionPrompt = [
+    base,
+    "",
+    "Execution Emphasis:",
+    "- Keep the output concise and practical.",
+    "- Focus on the minimum effective solution.",
+    "- Return only the most relevant instructions."
+  ].join("\n");
+
+  return [
+    {
+      title: "Strict Implementation",
+      rationale: "Best when you want exact, actionable implementation guidance.",
+      prompt: implementationPrompt
+    },
+    {
+      title: "Detailed Planner",
+      rationale: "Best when you need structure, trade-offs, and decision confidence.",
+      prompt: planningPrompt
+    },
+    {
+      title: "Fast Executor",
+      rationale: "Best when you want a short, high-signal answer quickly.",
+      prompt: conciseExecutionPrompt
+    }
+  ];
 }
