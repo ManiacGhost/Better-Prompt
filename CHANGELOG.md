@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.5
+
+- Improved prompt variant generation to avoid echoing user input with only suffix text
+- Added normalization to strip wrapper phrases before rewriting
+- Added typo correction for common mistakes (including `wtuff` to `stuff`)
+- Added intent-aware rewrite for README-focused requests
+- Refined Option 3 output to return clearer, structured, and actionable prompts
+
 ## 0.0.4
 
 - Added extension marketplace icon support using `media/better-prompt.png`

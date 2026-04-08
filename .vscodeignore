@@ -1,8 +1,11 @@
 .vscode/**
 .vscode-test/**
+.git/**
 src/**
 .eslintrc.json
 tsconfig.json
 .gitignore
 README.md
 CHANGELOG.md
+**/*.ts
+**/*.map

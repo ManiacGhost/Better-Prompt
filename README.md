@@ -1,85 +1,175 @@
-# Better Prompt
+# 🚀 Better Prompt
 
-Better Prompt is a VS Code extension that helps users turn rough prompts into clear, structured prompts with explicit constraints and output format.
+**Better Prompt** helps you transform rough ideas into clear, structured, and high-quality prompts—directly inside Visual Studio Code.
 
-## Why this exists
+Whether you're working with AI tools, writing specs, or refining instructions, Better Prompt ensures your prompts are precise, complete, and effective.
 
-Many users struggle to write effective prompts due to language barriers, uncertainty about keyword choice, or unclear structure. Better Prompt gives them a practical in-editor way to improve prompt quality quickly.
+---
 
-## Features
+## ✨ Features
 
-- Refine any draft prompt from an input box
-- Refine selected text directly from the editor context menu
-- Refine and copy the active prompt in one command
-- Open a Prompt Draft with built-in structure
-- Show live suggestions in a right-side Better Prompt panel
-- Add real diagnostics (squiggles) in Prompt Draft documents
-- Offer quick fixes for missing role, context, constraints, and output format
-- Chat participant support with `/bp` to generate 3 stronger prompt options
-- Add structure automatically:
-  - Role
-  - Context
-  - Constraints
-  - Output format
-- Optional auto-copy to clipboard for fast paste into chat
-- Configurable default tone
-- One-time onboarding with quick-start actions
+### 🧠 Smart Prompt Refinement
+- Instantly convert vague prompts into structured, actionable instructions  
+- Improve clarity with roles, context, and constraints  
+- Generate high-quality, AI-ready prompts in seconds  
 
-## Commands
+### ⚡ Seamless Workflow
+- Refine prompts directly from the editor  
+- Right-click selected text to enhance instantly  
+- Refine and copy prompts in a single step  
 
-- `Better Prompt: Refine Prompt` (`betterPrompt.refinePrompt`)
-- `Better Prompt: Refine Selected Text` (`betterPrompt.refineSelection`)
-- `Better Prompt: Refine + Copy Active Prompt` (`betterPrompt.refineAndCopy`)
-- `Better Prompt: Open Prompt Draft` (`betterPrompt.openPromptDraft`)
+### 📝 Prompt Draft Mode
+- Dedicated workspace for writing prompts  
+- Real-time diagnostics for missing structure  
+- Inline suggestions to improve quality  
 
-## Copilot Chat usage (`/bp`)
+### 💡 Intelligent Suggestions
+- Get contextual improvements via quick fixes  
+- One-click enhancements for better results  
 
-In Copilot Chat, invoke Better Prompt and run the slash command:
+### 🤖 Copilot Chat Integration
+- Use `/bp` to generate multiple refined prompt variants  
+- Designed to work smoothly with GitHub Copilot Chat  
 
-- `@betterprompt /bp <your draft prompt>`
+---
 
-Better Prompt returns three improved prompt options and copy buttons. You can copy any option and paste it into your Copilot chat flow.
+## 📦 Installation
 
-## Prompt Draft and Suggestions View
+1. Open **Visual Studio Code**
+2. Go to **Extensions Marketplace**
+3. Search for **Better Prompt**
+4. Click **Install**
 
-Use `Better Prompt: Open Prompt Draft` to create a markdown draft where Better Prompt can analyze text and show diagnostics.
+---
 
-- Squiggles appear for missing prompt components
-- Quick fixes are available from lightbulb/code actions
-- The Better Prompt Suggestions view appears in the Secondary Side Bar and lists issues plus one-click fixes
-- `Refine + Copy` gives a ready-to-paste prompt for chat
+## 🚀 Getting Started
 
-## Settings
+Use Better Prompt directly inside Copilot Chat:
 
-- `betterPrompt.defaultTone`: `professional` | `concise` | `detailed` | `friendly`
-- `betterPrompt.copyToClipboard`: `true` or `false`
-- `betterPrompt.showOnboardingOnFirstRun`: `true` or `false`
+## 🤖 Copilot Chat Usage
 
-## How users can use it with chat
-
-VS Code currently does not expose direct editing of another extension's chat input box. Better Prompt works by generating a refined prompt in a new editor and copying it to clipboard, so users can paste it into chat instantly.
-
-## Development
-
-```bash
-npm install
-npm run compile
+```
+@betterprompt /bp <your draft prompt>
 ```
 
-Press `F5` in VS Code to run the extension host and test commands.
+### Output:
+- 3 refined prompt variants  
+- Ready-to-use, high-quality prompts  
+- Easy copy and reuse  
 
-## Package for Marketplace
+---
 
-```bash
-npm run package
+
+### Option 1: Command Palette
+1. Open Command Palette (`Ctrl + Shift + P`)
+2. Run:
+   ```
+   Better Prompt: Refine Prompt
+   ```
+3. Enter your draft prompt and get an improved version instantly
+
+---
+
+### Option 2: From Selected Text
+1. Select any text in your editor  
+2. Right-click and choose:
+   ```
+   Better Prompt: Refine Selected Text
+   ```
+
+---
+
+### Option 3: One-Step Copy
+Use:
+```
+Better Prompt: Refine + Copy Active Prompt
+```
+✔ Refines your prompt  
+✔ Copies it to clipboard  
+✔ Ready to paste anywhere  
+
+---
+
+### Option 4: Prompt Draft Mode
+Use:
+```
+Better Prompt: Open Prompt Draft
 ```
 
-This creates a `.vsix` package you can publish.
+- Write prompts in a guided environment  
+- Get live feedback and structure suggestions  
+- Improve prompts as you type  
 
-## Extension Icon
+---
 
-The extension uses a marketplace icon at `media/better-prompt.png` configured via the `icon` field in `package.json`.
 
-## License
+## 📚 Commands
 
-MIT
+| Command | Description |
+|--------|------------|
+| `Better Prompt: Refine Prompt` | Refine a new prompt input |
+| `Better Prompt: Refine Selected Text` | Improve selected text |
+| `Better Prompt: Refine + Copy Active Prompt` | Refine and copy instantly |
+| `Better Prompt: Open Prompt Draft` | Open guided prompt editor |
+
+---
+
+## ⚙️ Configuration
+
+Customize Better Prompt via VS Code settings:
+
+```json
+{
+  "betterPrompt.defaultTone": "professional",
+  "betterPrompt.copyToClipboard": true,
+  "betterPrompt.showOnboardingOnFirstRun": true
+}
+```
+
+### Available Options
+
+- **defaultTone**
+  - `professional`
+  - `concise`
+  - `detailed`
+  - `friendly`
+
+- **copyToClipboard**
+  - Automatically copy refined prompts
+
+- **showOnboardingOnFirstRun**
+  - Enable/disable onboarding experience
+
+---
+
+## 🎯 Use Cases
+
+- Writing better AI prompts (ChatGPT, Copilot, etc.)  
+- Improving system design or coding instructions  
+- Creating structured queries for LLMs  
+- Enhancing documentation and specs  
+
+---
+
+## 🛠️ Roadmap
+
+- More tone customization options  
+- Prompt templates library  
+- Advanced AI-assisted rewriting  
+- Team collaboration features  
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome!
+
+If you have ideas, suggestions, or improvements:
+- Open an issue  
+- Submit a pull request  
+
+---
+
+## 📄 License
+
+MIT License
