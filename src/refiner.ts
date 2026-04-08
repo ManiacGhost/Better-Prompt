@@ -177,50 +177,28 @@ export function refinePrompt(rawPrompt: string, tone: PromptTone): RefinementRes
   };
 }
 
-export function buildPromptVariants(rawPrompt: string, tone: PromptTone): PromptVariant[] {
-  const base = refinePrompt(rawPrompt, tone).refinedPrompt;
+export function buildPromptVariants(rawPrompt: string, _tone: PromptTone): PromptVariant[] {
+  const cleaned = normalizeText(rawPrompt);
+  const lower = cleaned.replace(/[.\s]+$/, "");
 
-  const implementationPrompt = [
-    base,
-    "",
-    "Implementation Emphasis:",
-    "- Produce an implementation-first response.",
-    "- Include concrete steps and exact deliverables.",
-    "- Highlight edge cases and validation checks."
-  ].join("\n");
-
-  const planningPrompt = [
-    base,
-    "",
-    "Planning Emphasis:",
-    "- Start with a short plan before implementation details.",
-    "- Include risks, assumptions, and trade-offs.",
-    "- End with a recommended next action."
-  ].join("\n");
-
-  const conciseExecutionPrompt = [
-    base,
-    "",
-    "Execution Emphasis:",
-    "- Keep the output concise and practical.",
-    "- Focus on the minimum effective solution.",
-    "- Return only the most relevant instructions."
-  ].join("\n");
+  const implementationPrompt = `Implement this request in my project: ${lower}. Tell me the exact file/section to update, validation needed, and final result.`;
+  const planningPrompt = `Refine this request into a practical plan: ${lower}. First ask missing clarifications, then provide step-by-step implementation guidance.`;
+  const conciseExecutionPrompt = `Rewrite and solve this quickly: ${lower}. Give a direct solution with minimal text and clear actionable steps.`;
 
   return [
     {
-      title: "Strict Implementation",
-      rationale: "Best when you want exact, actionable implementation guidance.",
+      title: "Implementation-Focused",
+      rationale: "Exact changes, location, and validation details.",
       prompt: implementationPrompt
     },
     {
-      title: "Detailed Planner",
-      rationale: "Best when you need structure, trade-offs, and decision confidence.",
+      title: "Clarify Then Plan",
+      rationale: "Gets clarifications first, then structured steps.",
       prompt: planningPrompt
     },
     {
-      title: "Fast Executor",
-      rationale: "Best when you want a short, high-signal answer quickly.",
+      title: "Fast Direct",
+      rationale: "Short, high-signal execution style.",
       prompt: conciseExecutionPrompt
     }
   ];

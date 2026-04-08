@@ -76,6 +76,10 @@ npm run package
 
 This creates a `.vsix` package you can publish.
 
+## Extension Icon
+
+The extension uses a marketplace icon at `media/better-prompt.png` configured via the `icon` field in `package.json`.
+
 ## License
 
 MIT

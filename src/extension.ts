@@ -275,12 +275,17 @@ async function maybeShowOnboarding(context: vscode.ExtensionContext): Promise<vo
   }
 }
 
-function formatVariantMarkdown(index: number, title: string, rationale: string, prompt: string): string {
+function formatVariantMarkdown(index: number, title: string, original: string, prompt: string): string {
   const escaped = prompt.replace(/```/g, "``\\`");
+  const originalEscaped = original.replace(/```/g, "``\\`");
   return [
     `### Option ${index}: ${title}`,
-    rationale,
+    "**Original**",
+    "```text",
+    originalEscaped,
+    "```",
     "",
+    "**Refined**",
     "```text",
     escaped,
     "```",
@@ -454,10 +459,10 @@ export function activate(context: vscode.ExtensionContext): void {
     stream.progress("Analyzing your prompt and generating stronger variants...");
 
     const variants = buildPromptVariants(promptText, getConfiguredTone());
-    stream.markdown("## Better Prompt suggestions\nCopy any option and paste it into Copilot chat.");
+    stream.markdown("## Better Prompt suggestions\n\nCopy any option and paste it into Copilot chat.");
 
     variants.forEach((variant, index) => {
-      stream.markdown(formatVariantMarkdown(index + 1, variant.title, variant.rationale, variant.prompt));
+      stream.markdown(formatVariantMarkdown(index + 1, variant.title, promptText, variant.prompt));
       stream.button({
         command: "betterPrompt.copyGeneratedPrompt",
         title: `Copy Option ${index + 1}`,

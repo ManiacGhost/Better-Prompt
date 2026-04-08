@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.4
+
+- Added extension marketplace icon support using `media/better-prompt.png`
+
+## 0.0.3
+
+- Reworked `/bp` output to provide lightweight suggestions without long boilerplate blocks
+- Added clear `Original` and `Refined` sections under each option
+- Improved option diversity so all three suggestions are meaningfully different
+
 ## 0.0.2
 
 - Added manual chat participant invocation with `@betterprompt /bp`
