@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { clearTimeout as clearNodeTimeout, setTimeout as setNodeTimeout } from "node:timers";
 import {
   analyzePrompt,
   buildPromptVariants,
@@ -12,6 +13,33 @@ import {
 const DIAGNOSTIC_SOURCE = "better-prompt";
 const ONBOARDING_STATE_KEY = "betterPrompt.onboardingSeen";
 const CHAT_PARTICIPANT_ID = "better-prompt.chat";
+
+type ExternalModelConfig = {
+  enabled: boolean;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  timeoutMs: number;
+};
+
+type ExternalAttemptResult<T> = {
+  value: T;
+  source: "external" | "local";
+  reason?: string;
+};
+
+type ExternalFetchResponse = {
+  ok: boolean;
+  json: () => Promise<unknown>;
+};
+
+type ExternalFetchRequestInit = {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+};
+
+type ExternalFetch = (input: string, init?: ExternalFetchRequestInit) => Promise<ExternalFetchResponse>;
 
 const ISSUE_TEMPLATES: Record<PromptIssueCode, string> = {
   missingRole: "Role:\nYou are a senior domain expert for this task.",
@@ -257,13 +285,286 @@ function shouldCopyToClipboard(): boolean {
   return config.get<boolean>("copyToClipboard", true);
 }
 
+function getExternalModelConfig(): ExternalModelConfig {
+  const config = vscode.workspace.getConfiguration("betterPrompt");
+  const timeoutRaw = config.get<number>("externalModelTimeoutMs", 20000);
+
+  return {
+    enabled: config.get<boolean>("useExternalModel", false),
+    apiKey: config.get<string>("externalModelApiKey", "").trim(),
+    baseUrl: config.get<string>("externalModelBaseUrl", "https://api.openai.com/v1").trim().replace(/\/+$/, ""),
+    model: config.get<string>("externalModel", "gpt-4.1-mini").trim(),
+    timeoutMs: Math.max(3000, Number.isFinite(timeoutRaw) ? timeoutRaw : 20000)
+  };
+}
+
+function isExternalModelReady(config: ExternalModelConfig): boolean {
+  return config.enabled && config.apiKey.length > 0 && config.baseUrl.length > 0 && config.model.length > 0;
+}
+
+function stripCodeFences(text: string): string {
+  return text.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+}
+
+function parseJsonFromModelOutput<T>(content: string): T | undefined {
+  const cleaned = stripCodeFences(content);
+
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const startIndex = cleaned.indexOf("{");
+    const endIndex = cleaned.lastIndexOf("}");
+    if (startIndex < 0 || endIndex <= startIndex) {
+      return undefined;
+    }
+
+    try {
+      return JSON.parse(cleaned.slice(startIndex, endIndex + 1)) as T;
+    } catch {
+      return undefined;
+    }
+  }
+}
+
+function getFetchImplementation(): ExternalFetch | undefined {
+  const candidate = (globalThis as unknown as { fetch?: unknown }).fetch;
+  return typeof candidate === "function" ? candidate as ExternalFetch : undefined;
+}
+
+async function callExternalModel<T>(
+  systemPrompt: string,
+  userPrompt: string,
+  config: ExternalModelConfig
+): Promise<{ data?: T; error?: string }> {
+  const fetchImplementation = getFetchImplementation();
+  if (!fetchImplementation) {
+    return { error: "fetch API is unavailable in this extension host." };
+  }
+
+  let timeoutHandle: ReturnType<typeof setNodeTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timeoutHandle = setNodeTimeout(() => reject(new Error("External model request timed out.")), config.timeoutMs);
+  });
+
+  try {
+    const response = await Promise.race([
+      fetchImplementation(`${config.baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${config.apiKey}`
+        },
+        body: JSON.stringify({
+          model: config.model,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt }
+          ]
+        })
+      }),
+      timeoutPromise
+    ]) as ExternalFetchResponse;
+
+    if (!response.ok) {
+      return { error: `external API returned non-success status.` };
+    }
+
+    const payload = await response.json() as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+
+    const content = payload.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || content.trim().length === 0) {
+      return { error: "external API returned an empty response." };
+    }
+
+    const parsed = parseJsonFromModelOutput<T>(content);
+    if (!parsed) {
+      return { error: "external API response was not valid JSON for expected schema." };
+    }
+
+    return { data: parsed };
+  } catch {
+    return { error: "external API request failed or timed out." };
+  } finally {
+    if (timeoutHandle) {
+      clearNodeTimeout(timeoutHandle);
+    }
+  }
+}
+
+function getExternalConfigIssue(config: ExternalModelConfig): string | undefined {
+  if (!config.enabled) {
+    return "external model is disabled in settings.";
+  }
+
+  if (config.apiKey.length === 0) {
+    return "external model API key is missing.";
+  }
+
+  if (config.baseUrl.length === 0) {
+    return "external model base URL is missing.";
+  }
+
+  if (config.model.length === 0) {
+    return "external model name is missing.";
+  }
+
+  return undefined;
+}
+
+async function tryExternalRefinement(rawPrompt: string, tone: PromptTone): Promise<ExternalAttemptResult<ReturnType<typeof refinePrompt>>> {
+  const config = getExternalModelConfig();
+  const configIssue = getExternalConfigIssue(config);
+  if (configIssue || !isExternalModelReady(config)) {
+    return {
+      value: refinePrompt(rawPrompt, tone),
+      source: "local",
+      reason: configIssue ?? "external model settings are incomplete."
+    };
+  }
+
+  const systemPrompt = [
+    "You rewrite human draft prompts for high accuracy and relevance.",
+    "Return only valid JSON with this exact shape:",
+    "{",
+    "  \"refinedPrompt\": string,",
+    "  \"summary\": string[],",
+    "  \"followUpQuestions\": string[]",
+    "}",
+    "Rules:",
+    "- Keep user intent intact.",
+    "- Improve grammar, precision, constraints, and output instructions.",
+    "- summary must contain 1-3 short bullets.",
+    "- followUpQuestions can be empty."
+  ].join("\n");
+
+  const userPrompt = [
+    `Tone: ${tone}`,
+    "Draft prompt:",
+    rawPrompt
+  ].join("\n\n");
+
+  const external = await callExternalModel<Partial<ReturnType<typeof refinePrompt>>>(systemPrompt, userPrompt, config);
+  const data = external.data;
+  if (!data || typeof data.refinedPrompt !== "string") {
+    return {
+      value: refinePrompt(rawPrompt, tone),
+      source: "local",
+      reason: external.error ?? "external model response did not match expected format."
+    };
+  }
+
+  const summary = Array.isArray(data.summary)
+    ? data.summary.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 3)
+    : [];
+
+  const followUpQuestions = Array.isArray(data.followUpQuestions)
+    ? data.followUpQuestions.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 5)
+    : [];
+
+  return {
+    value: {
+      refinedPrompt: data.refinedPrompt.trim(),
+      summary: summary.length > 0 ? summary : ["Refined using external model."],
+      followUpQuestions
+    },
+    source: "external"
+  };
+}
+
+async function tryExternalVariants(rawPrompt: string, tone: PromptTone): Promise<ExternalAttemptResult<PromptVariant[]>> {
+  const config = getExternalModelConfig();
+  const configIssue = getExternalConfigIssue(config);
+  if (configIssue || !isExternalModelReady(config)) {
+    return {
+      value: buildPromptVariants(rawPrompt, tone),
+      source: "local",
+      reason: configIssue ?? "external model settings are incomplete."
+    };
+  }
+
+  const systemPrompt = [
+    "You generate prompt variants optimized for quality and relevance.",
+    "Return only valid JSON with this exact shape:",
+    "{",
+    "  \"variants\": [",
+    "    { \"title\": string, \"rationale\": string, \"prompt\": string }",
+    "  ]",
+    "}",
+    "Rules:",
+    "- Return exactly 3 variants.",
+    "- Each variant must target a different style (implementation-focused, clarify-then-plan, concise-direct).",
+    "- Keep prompts production-ready and specific."
+  ].join("\n");
+
+  const userPrompt = [
+    `Tone: ${tone}`,
+    "Draft prompt:",
+    rawPrompt
+  ].join("\n\n");
+
+  const external = await callExternalModel<{ variants?: Array<Partial<PromptVariant>> }>(systemPrompt, userPrompt, config);
+  const data = external.data;
+  const parsedVariants = data?.variants;
+  if (!Array.isArray(parsedVariants)) {
+    return {
+      value: buildPromptVariants(rawPrompt, tone),
+      source: "local",
+      reason: external.error ?? "external model response did not include variants array."
+    };
+  }
+
+  const variants = parsedVariants
+    .map((variant) => {
+      if (
+        typeof variant.title !== "string"
+        || typeof variant.rationale !== "string"
+        || typeof variant.prompt !== "string"
+      ) {
+        return undefined;
+      }
+
+      return {
+        title: variant.title.trim(),
+        rationale: variant.rationale.trim(),
+        prompt: variant.prompt.trim()
+      };
+    })
+    .filter((variant): variant is PromptVariant => Boolean(variant && variant.title && variant.rationale && variant.prompt))
+    .slice(0, 3);
+
+  if (variants.length !== 3) {
+    return {
+      value: buildPromptVariants(rawPrompt, tone),
+      source: "local",
+      reason: "external model did not return exactly 3 usable variants."
+    };
+  }
+
+  return {
+    value: variants,
+    source: "external"
+  };
+}
+
+async function refinePromptWithFallback(rawPrompt: string, tone: PromptTone): Promise<ExternalAttemptResult<ReturnType<typeof refinePrompt>>> {
+  return tryExternalRefinement(rawPrompt, tone);
+}
+
+async function buildPromptVariantsWithFallback(rawPrompt: string, tone: PromptTone): Promise<ExternalAttemptResult<PromptVariant[]>> {
+  return tryExternalVariants(rawPrompt, tone);
+}
+
 async function showRefinedPrompt(rawPrompt: string): Promise<void> {
   await showRefinedPromptInternal(rawPrompt, false);
 }
 
 async function showRefinedPromptInternal(rawPrompt: string, forceCopy: boolean): Promise<void> {
   const tone = getConfiguredTone();
-  const result = refinePrompt(rawPrompt, tone);
+  const attempt = await refinePromptWithFallback(rawPrompt, tone);
+  const result = attempt.value;
 
   const doc = await vscode.workspace.openTextDocument({
     content: result.refinedPrompt,
@@ -281,8 +582,11 @@ async function showRefinedPromptInternal(rawPrompt: string, forceCopy: boolean):
     ? ` | Follow-up questions: ${result.followUpQuestions.length}`
     : "";
 
+  const sourceLabel = attempt.source === "external" ? "external model" : "built-in fallback";
+  const reasonSuffix = attempt.reason ? ` | Reason: ${attempt.reason}` : "";
+
   vscode.window.showInformationMessage(
-    `Prompt refined. ${result.summary.join(" ")}${questionSuffix}`
+    `Prompt refined via ${sourceLabel}. ${result.summary.join(" ")}${questionSuffix}${reasonSuffix}`
   );
 }
 
@@ -430,7 +734,9 @@ function escapeHtml(input: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function buildVariantsWebviewHtml(variants: PromptVariant[]): string {
+function buildVariantsWebviewHtml(variants: PromptVariant[], source: "external" | "local", reason?: string): string {
+  const sourceLabel = source === "external" ? "External model" : "Built-in fallback";
+  const statusMessage = reason ? `${sourceLabel} - ${escapeHtml(reason)}` : sourceLabel;
   const cards = variants.map((variant, index) => {
     const prompt = escapeHtml(variant.prompt);
     const title = escapeHtml(variant.title);
@@ -461,6 +767,7 @@ function buildVariantsWebviewHtml(variants: PromptVariant[]): string {
     "    .card { border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--vscode-editor-background); }",
     "    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }",
     "    h3 { margin: 0; font-size: 13px; }",
+    "    .status { margin: 8px 0 12px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--vscode-panel-border); background: var(--vscode-editorWidget-background); font-size: 12px; color: var(--vscode-descriptionForeground); }",
     "    p { margin: 6px 0 8px; color: var(--vscode-descriptionForeground); font-size: 12px; }",
     "    textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px; border-radius: 6px; border: 1px solid var(--vscode-input-border); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font-family: var(--vscode-editor-font-family); line-height: 1.35; }",
     "    .copy-btn { border: 1px solid var(--vscode-button-border); background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-radius: 4px; padding: 4px 10px; cursor: pointer; }",
@@ -470,6 +777,7 @@ function buildVariantsWebviewHtml(variants: PromptVariant[]): string {
     "<body>",
     "  <h2>Better Prompt suggestions</h2>",
     "  <p>Generated from selected text.</p>",
+    `  <div class=\"status\">Source: ${statusMessage}</div>`,
     cards,
     "  <script>",
     "    const vscode = acquireVsCodeApi();",
@@ -578,7 +886,8 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
 
-      const variants = buildPromptVariants(promptSource.trim(), getConfiguredTone());
+      const variantsAttempt = await buildPromptVariantsWithFallback(promptSource.trim(), getConfiguredTone());
+      const variants = variantsAttempt.value;
       const panel = vscode.window.createWebviewPanel(
         "betterPrompt.variantsPanel",
         "Better Prompt Variants",
@@ -589,7 +898,11 @@ export function activate(context: vscode.ExtensionContext): void {
         }
       );
 
-      panel.webview.html = buildVariantsWebviewHtml(variants);
+      panel.webview.html = buildVariantsWebviewHtml(variants, variantsAttempt.source, variantsAttempt.reason);
+
+      if (variantsAttempt.source === "local" && variantsAttempt.reason) {
+        vscode.window.showInformationMessage(`Using built-in fallback for variants: ${variantsAttempt.reason}`);
+      }
 
       const messageListener = panel.webview.onDidReceiveMessage(async (message: { command?: string; index?: number }) => {
         if (message.command !== "copyOption") {
@@ -710,8 +1023,16 @@ export function activate(context: vscode.ExtensionContext): void {
 
     stream.progress("Analyzing your prompt and generating stronger variants...");
 
-    const variants = buildPromptVariants(promptText, getConfiguredTone());
+    const variantsAttempt = await buildPromptVariantsWithFallback(promptText, getConfiguredTone());
+    const variants = variantsAttempt.value;
     stream.markdown("## Better Prompt suggestions\n\nHere are 3 refined prompt options. Copy any one and paste it into Copilot chat.");
+
+    if (variantsAttempt.source === "local") {
+      const fallbackNote = variantsAttempt.reason
+        ? `\n\n_Note: Used built-in fallback because ${variantsAttempt.reason}_`
+        : "\n\n_Note: Used built-in fallback._";
+      stream.markdown(fallbackNote);
+    }
 
     variants.forEach((variant, index) => {
       stream.markdown(formatVariantMarkdown(index + 1, variant.title, variant.prompt));

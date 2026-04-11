@@ -2,7 +2,7 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "0.0.8",
+  "version": "1.0.0",
   "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
@@ -121,6 +121,32 @@
           "type": "boolean",
           "default": true,
           "description": "Show a one-time onboarding message with quick start actions."
+        },
+        "betterPrompt.useExternalModel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use an external OpenAI-compatible model for refinement and prompt variants. Falls back to built-in logic on failure."
+        },
+        "betterPrompt.externalModelApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for the external OpenAI-compatible model provider."
+        },
+        "betterPrompt.externalModelBaseUrl": {
+          "type": "string",
+          "default": "https://api.openai.com/v1",
+          "description": "Base URL for the external OpenAI-compatible API."
+        },
+        "betterPrompt.externalModel": {
+          "type": "string",
+          "default": "gpt-4.1-mini",
+          "description": "Model name used for external refinement requests."
+        },
+        "betterPrompt.externalModelTimeoutMs": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 3000,
+          "description": "Timeout in milliseconds for external model requests."
         }
       }
     },

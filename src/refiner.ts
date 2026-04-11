@@ -72,14 +72,71 @@ const COMMON_TYPO_FIXES: Record<string, string> = {
   toosl: "tools",
   tols: "tools",
   lern: "learn",
-  lrn: "learn",
   langauge: "language",
   qulity: "quality",
   fomrat: "format",
-  promt: "prompt"
+  promt: "prompt",
+  prmpt: "prompt",
+  prmt: "prompt",
+  imrpove: "improve",
+  bter: "better",
+  wrt: "write",
+  lean: "learn",
+  pls: "please",
+  plz: "please",
+  hlp: "help",
+  writ: "write",
+  revw: "review",
+  cn: "can",
+  mk: "make",
+  begnrs: "beginners",
+  wnat: "want",
+  gud: "good",
+  rite: "write",
+  dis: "this",
+  assitant: "assistant",
+  sumarize: "summarize",
+  txt: "text",
+  mak: "make",
+  fr: "for",
+  optimiztion: "optimization",
+  genrate: "generate",
+  shud: "should",
+  consise: "concise",
+  outpt: "output",
+  refne: "refine",
+  requst: "request",
+  prod: "production",
+  vry: "very",
+  shrt: "short",
+  lrn: "learn",
+  hv: "have",
+  gve: "give",
+  ans: "answer",
+  u: "you"
 };
 
 const PHRASE_FIXES: Array<[RegExp, string]> = [
+  [/\bi wrt\b/gi, "I want"],
+  [/\bi write better prompt\b/gi, "I want better prompts"],
+  [/\bi want better prompt\b/gi, "I want better prompts"],
+  [/\bto learn ai tools\b/gi, "to learn AI tools effectively"],
+  [/\b(?:i\s+)?want good prompt\b/gi, "I want a good prompt"],
+  [/\bimprove this prompt make pro\b/gi, "Improve this prompt and make it professional"],
+  [/\bwrite better prompt want to\b/gi, "I want to write better prompts"],
+  [/\bai tool learn plan prompt\b/gi, "Create a learning plan prompt for AI tools"],
+  [/\bto explain code to non tech\b/gi, "to explain code to non-technical users"],
+  [/\bi have no context just make it pro\b/gi, "I have no context. Make it professional"],
+  [/\bthis is not good improve with format\b/gi, "Improve this request with clearer structure and format"],
+  [/\bneed prompt for summarize text\b/gi, "Need a prompt to summarize text"],
+  [/\bchatgpt\b/gi, "ChatGPT"],
+  [/\bnodejs\b/gi, "Node.js"],
+  [/\bapi\b/gi, "API"],
+  [/\bsql\b/gi, "SQL"],
+  [/\bjson\b/gi, "JSON"],
+  [/\bno yapping\b/gi, "using concise wording"],
+  [/\bfor non tech\b/gi, "for non-technical users"],
+  [/\bfinal answer only no reasoning\b/gi, "final answer only with minimal reasoning"],
   [/\bi want to have\b/gi, "I want to"],
   [/\bi want to better experience with ai\b/gi, "I want a better experience with AI"],
   [/\bi want to better experience\b/gi, "I want a better experience"],
@@ -120,7 +177,7 @@ function sentenceCase(input: string): string {
 }
 
 function polishGrammar(input: string): string {
-  let text = input;
+  let text = input.replace(/\b4\b/g, "for");
 
   for (const [pattern, replacement] of PHRASE_FIXES) {
     text = text.replace(pattern, replacement);
@@ -133,6 +190,10 @@ function polishGrammar(input: string): string {
     .replace(/([,.;!?])(\S)/g, "$1 $2")
     .replace(/\s{2,}/g, " ")
     .trim();
+
+  text = text
+    .replace(/\bI\s+I\s+want\b/g, "I want")
+    .replace(/\bNode\.\s+js\b/g, "Node.js");
 
   return sentenceCase(text);
 }

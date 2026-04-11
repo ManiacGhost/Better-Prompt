@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0
+
+- Added optional external OpenAI-compatible model integration for refinement and variant generation
+- Added clear source transparency in UI (external model vs built-in fallback with reason)
+- Strengthened malformed-input normalization and typo correction for broader real-world prompt quality
+- Improved fallback behavior and diagnostics for Extension Development Host testing
+
 ## 0.0.6
 
 - Bumped extension version to 0.0.6 for Marketplace release

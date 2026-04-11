@@ -9,6 +9,7 @@
     "strict": true,
     "noImplicitOverride": true,
     "noUnusedLocals": true,
+    "types": ["node", "vscode"],
     "esModuleInterop": true,
     "skipLibCheck": true
   },
