@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.6
+
+- Bumped extension version to 0.0.6 for Marketplace release
+- Cleaned manifest activation events and view contribution schema warnings
+- Kept prompt outputs focused on clean refined variants without extra structural labels
+
 ## 0.0.5
 
 - Improved prompt variant generation to avoid echoing user input with only suffix text

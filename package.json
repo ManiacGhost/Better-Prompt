@@ -2,7 +2,7 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "0.0.5",
+  "version": "0.0.8",
   "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
@@ -21,12 +21,15 @@
     "AI"
   ],
   "activationEvents": [
+    "onChatParticipant:better-prompt.chat",
     "onCommand:betterPrompt.refinePrompt",
     "onCommand:betterPrompt.refineSelection",
     "onCommand:betterPrompt.refineAndCopy",
+    "onCommand:betterPrompt.prepareBpForChat",
     "onCommand:betterPrompt.openPromptDraft",
-    "onView:betterPrompt.suggestionsView",
-    "onChatParticipant:better-prompt.chat"
+    "onCommand:betterPrompt.refreshSuggestions",
+    "onCommand:betterPrompt.copyGeneratedPrompt",
+    "onStartupFinished"
   ],
   "main": "./dist/extension.js",
   "icon": "media/better-prompt.png",
@@ -43,6 +46,10 @@
       {
         "command": "betterPrompt.refineAndCopy",
         "title": "Better Prompt: Refine + Copy Active Prompt"
+      },
+      {
+        "command": "betterPrompt.prepareBpForChat",
+        "title": "Better Prompt: Show Suggestions in Side Panel"
       },
       {
         "command": "betterPrompt.openPromptDraft",
@@ -73,11 +80,12 @@
       }
     ],
     "viewsContainers": {
-      "secondarySideBar": [
+      "activitybar": [
         {
           "id": "betterPrompt",
           "title": "Better Prompt",
-          "icon": "media/better-prompt.svg"
+          "icon": "media/better-prompt.svg",
+          "visibility": "visible"
         }
       ]
     },
@@ -85,7 +93,8 @@
       "betterPrompt": [
         {
           "id": "betterPrompt.suggestionsView",
-          "name": "Suggestions"
+          "name": "Suggestions",
+          "icon": "media/better-prompt.svg"
         }
       ]
     },
@@ -118,16 +127,34 @@
     "menus": {
       "editor/context": [
         {
-          "command": "betterPrompt.refineSelection",
+          "command": "betterPrompt.prepareBpForChat",
           "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "betterPrompt.refinePrompt",
+          "when": "false"
+        },
+        {
+          "command": "betterPrompt.refineSelection",
+          "when": "false"
         },
         {
           "command": "betterPrompt.refineAndCopy",
-          "group": "navigation@2"
+          "when": "false"
         },
         {
           "command": "betterPrompt.openPromptDraft",
-          "group": "navigation@3"
+          "when": "false"
+        },
+        {
+          "command": "betterPrompt.refreshSuggestions",
+          "when": "false"
+        },
+        {
+          "command": "betterPrompt.copyGeneratedPrompt",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -137,7 +164,21 @@
           "group": "navigation"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "betterPrompt.prepareBpForChat",
+        "key": "ctrl+alt+q",
+        "mac": "cmd+alt+q",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "betterPrompt.prepareBpForChat",
+        "key": "ctrl+alt+q",
+        "mac": "cmd+alt+q",
+        "when": "chatInputHasFocus"
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",

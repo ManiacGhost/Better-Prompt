@@ -34,6 +34,9 @@ interface PromptSignals {
   hasOutputFormat: boolean;
 }
 
+const LEVEL_ONE_MARKER = "<!-- better-prompt:refinement-level=1 -->";
+const LEVEL_TWO_MARKER = "<!-- better-prompt:refinement-level=2 -->";
+
 const OUTPUT_MARKERS = /(json|table|bullet|csv|markdown|steps|format|schema|template)/i;
 const CONSTRAINT_MARKERS = /(must|should|avoid|limit|maximum|minimum|exactly|only|do not|don't|cannot)/i;
 const CONTEXT_MARKERS = /(context|background|for|about|audience|domain|project|situation)/i;
@@ -57,8 +60,40 @@ const COMMON_TYPO_FIXES: Record<string, string> = {
   recieve: "receive",
   seperate: "separate",
   definately: "definitely",
-  accomodate: "accommodate"
+  accomodate: "accommodate",
+  bttr: "better",
+  btr: "better",
+  expernce: "experience",
+  exprnce: "experience",
+  expreence: "experience",
+  expereince: "experience",
+  swht: "with",
+  wth: "with",
+  toosl: "tools",
+  tols: "tools",
+  lern: "learn",
+  lrn: "learn",
+  langauge: "language",
+  qulity: "quality",
+  fomrat: "format",
+  promt: "prompt"
 };
+
+const PHRASE_FIXES: Array<[RegExp, string]> = [
+  [/\bi want to have\b/gi, "I want to"],
+  [/\bi want to better experience with ai\b/gi, "I want a better experience with AI"],
+  [/\bi want to better experience\b/gi, "I want a better experience"],
+  [/\band i want\b/gi, "and I want"],
+  [/\bai tools to learn\b/gi, "AI tools for learning"],
+  [/\bbetter experience with ai\b/gi, "better experience with AI"],
+  [/\bimrpove\b/gi, "improve"]
+];
+
+const VARIANT_SUFFIXES = [
+  "Deliver a complete, production-ready answer for end users with clear language and practical steps.",
+  "Improve the wording first, then provide a polished final answer that is easy for non-experts to follow.",
+  "Return a concise final answer focused on what to do and what result to expect."
+];
 
 function detectSignals(input: string): PromptSignals {
   return {
@@ -76,8 +111,38 @@ function normalizeText(input: string): string {
     .trim();
 }
 
+function sentenceCase(input: string): string {
+  if (input.length === 0) {
+    return input;
+  }
+
+  return input.charAt(0).toUpperCase() + input.slice(1);
+}
+
+function polishGrammar(input: string): string {
+  let text = input;
+
+  for (const [pattern, replacement] of PHRASE_FIXES) {
+    text = text.replace(pattern, replacement);
+  }
+
+  text = text
+    .replace(/\bi\b/g, "I")
+    .replace(/\bai\b/g, "AI")
+    .replace(/\s+([,.;!?])/g, "$1")
+    .replace(/([,.;!?])(\S)/g, "$1 $2")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  return sentenceCase(text);
+}
+
 function normalizeDraftForRewrite(input: string): string {
   let text = normalizeText(input);
+
+  text = text
+    .replace(/<!--\s*better-prompt:refinement-level=\d+\s*-->/gi, "")
+    .trim();
 
   WRAPPER_PREFIXES.forEach((pattern) => {
     text = text.replace(pattern, "");
@@ -94,6 +159,12 @@ function normalizeDraftForRewrite(input: string): string {
     text = text.replace(regex, correct);
   }
 
+  while (/^refined request:\s*/i.test(text)) {
+    text = text.replace(/^refined request:\s*/i, "").trim();
+  }
+
+  text = polishGrammar(text);
+
   text = text.replace(/\s+\./g, ".").trim();
 
   if (/\breadme\b/i.test(text)) {
@@ -104,10 +175,82 @@ function normalizeDraftForRewrite(input: string): string {
     return "Improve this draft request with clear structure and actionable output.";
   }
 
-  const first = text.charAt(0).toUpperCase();
-  const rest = text.slice(1);
-  const sentence = `${first}${rest}`;
+  const sentence = sentenceCase(text);
   return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+}
+
+function getRefinementLevel(input: string): number {
+  if (input.includes(LEVEL_TWO_MARKER)) {
+    return 2;
+  }
+
+  if (input.includes(LEVEL_ONE_MARKER)) {
+    return 1;
+  }
+
+  return 0;
+}
+
+function inferVariantRefinementLevel(input: string): number {
+  if (getRefinementLevel(input) >= 2 || /prompt quality score:\s*100\/100/i.test(input)) {
+    return 2;
+  }
+
+  if (
+    getRefinementLevel(input) === 1
+    || /\brefined request:\b/i.test(input)
+    || VARIANT_SUFFIXES.some((suffix) => input.toLowerCase().includes(suffix.toLowerCase()))
+  ) {
+    return 1;
+  }
+
+  return 0;
+}
+
+function stripVariantSuffixes(text: string): string {
+  let cleaned = text;
+
+  VARIANT_SUFFIXES.forEach((suffix) => {
+    const escaped = suffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\s*${escaped}\\s*`, "gi");
+    cleaned = cleaned.replace(regex, " ");
+  });
+
+  cleaned = cleaned.replace(/\s{2,}/g, " ").trim();
+  return cleaned;
+}
+
+function buildLevelOnePrompt(cleaned: string, tone: PromptTone): string {
+  return [
+    LEVEL_ONE_MARKER,
+    cleaned,
+    `Respond in a ${tone} tone with clear, practical wording.`
+  ].join("\n\n");
+}
+
+function buildLevelTwoPrompt(cleaned: string, tone: PromptTone): string {
+  return [
+    LEVEL_TWO_MARKER,
+    "Role:",
+    "You are a senior expert prompt engineer focused on producing precise, actionable outputs.",
+    "",
+    "Task:",
+    cleaned,
+    "",
+    "Context:",
+    "The request should be optimized for clarity, correctness, and practical usability by end users.",
+    "",
+    "Constraints:",
+    "- Keep the response factual and avoid unsupported claims.",
+    "- Resolve grammar and spelling issues before finalizing output.",
+    "- Keep wording concise, unambiguous, and implementation-ready.",
+    `- Use a ${tone} tone while preserving user intent.`,
+    "",
+    "Output Format:",
+    "1. Refined Prompt",
+    "2. Why This Is Better (3 bullets)",
+    "3. Optional Follow-up Questions (if needed)"
+  ].join("\n");
 }
 
 export function analyzePrompt(rawPrompt: string): PromptAnalysis {
@@ -159,22 +302,31 @@ export function analyzePrompt(rawPrompt: string): PromptAnalysis {
   };
 }
 
-function toneInstruction(tone: PromptTone): string {
-  switch (tone) {
-    case "concise":
-      return "Use concise language and avoid unnecessary explanation.";
-    case "detailed":
-      return "Provide thorough detail and explain assumptions clearly.";
-    case "friendly":
-      return "Use a friendly and approachable tone while staying precise.";
-    case "professional":
-    default:
-      return "Use a professional and direct tone.";
-  }
-}
-
 export function refinePrompt(rawPrompt: string, tone: PromptTone): RefinementResult {
+  const refinementLevel = getRefinementLevel(rawPrompt);
+
+  if (refinementLevel >= 2) {
+    return {
+      refinedPrompt: rawPrompt.trim(),
+      summary: ["Maximum refinement reached. Prompt is already at quality score 100/100."],
+      followUpQuestions: []
+    };
+  }
+
   const normalized = normalizeDraftForRewrite(rawPrompt);
+
+  if (refinementLevel === 1) {
+    return {
+      refinedPrompt: buildLevelTwoPrompt(normalized, tone),
+      summary: [
+        "Applied super-refinement with explicit role, context, constraints, and output format.",
+        "Prompt quality score raised to 100/100.",
+        "Further refinement attempts will return maximum-refinement status."
+      ],
+      followUpQuestions: []
+    };
+  }
+
   const analysis = analyzePrompt(normalized);
   const cleaned = analysis.cleanedPrompt;
   const signals = analysis.signals;
@@ -206,25 +358,7 @@ export function refinePrompt(rawPrompt: string, tone: PromptTone): RefinementRes
     summary.push("Improved structure and readability while preserving your intent.");
   }
 
-  const refinedPrompt = [
-    "You are a helpful expert assistant.",
-    "",
-    "Task:",
-    cleaned,
-    "",
-    "Context:",
-    "Use any provided details and assumptions needed to complete the task accurately.",
-    "",
-    "Constraints:",
-    "- Be precise and avoid unsupported claims.",
-    "- If information is missing, ask concise clarifying questions first.",
-    `- ${toneInstruction(tone)}`,
-    "",
-    "Output Format:",
-    "1. Brief answer",
-    "2. Key reasoning",
-    "3. Actionable next steps"
-  ].join("\n");
+  const refinedPrompt = buildLevelOnePrompt(cleaned, tone);
 
   return {
     refinedPrompt,
@@ -233,64 +367,73 @@ export function refinePrompt(rawPrompt: string, tone: PromptTone): RefinementRes
   };
 }
 
-export function buildPromptVariants(rawPrompt: string, _tone: PromptTone): PromptVariant[] {
-  const cleaned = normalizeDraftForRewrite(rawPrompt);
+export function buildPromptVariants(rawPrompt: string, tone: PromptTone): PromptVariant[] {
+  const inferredLevel = inferVariantRefinementLevel(rawPrompt);
+
+  if (inferredLevel >= 2) {
+    return [
+      {
+        title: "Maximum Refinement Reached",
+        rationale: "Prompt is already super-refined at score 100/100.",
+        prompt: "Maximum refinement reached. This prompt is already in super-refined form."
+      }
+    ];
+  }
+
+  const cleaned = stripVariantSuffixes(normalizeDraftForRewrite(rawPrompt));
+
+  if (inferredLevel === 1) {
+    const superRefinedCore = buildLevelTwoPrompt(cleaned, tone);
+    return [
+      {
+        title: "Super-Refined (Score 100)",
+        rationale: "Adds explicit role, context, constraints, and output format.",
+        prompt: [
+          superRefinedCore,
+          "",
+          "Style Guidance:",
+          "- Prefer complete and implementation-ready answers."
+        ].join("\n")
+      },
+      {
+        title: "Super-Refined (Clarity First)",
+        rationale: "Optimized for concise clarity and low ambiguity.",
+        prompt: [
+          superRefinedCore,
+          "",
+          "Style Guidance:",
+          "- Prioritize brevity and unambiguous wording.",
+          "- Use short sentences and direct terminology."
+        ].join("\n")
+      },
+      {
+        title: "Super-Refined (Execution First)",
+        rationale: "Optimized for actionability and stepwise execution.",
+        prompt: [
+          superRefinedCore,
+          "",
+          "Style Guidance:",
+          "- Emphasize execution order and practical next steps.",
+          "- Highlight assumptions before recommendations."
+        ].join("\n")
+      }
+    ];
+  }
 
   const implementationPrompt = [
-    "You are a senior technical writer for VS Code extensions.",
-    "",
-    "Task:",
-    cleaned,
-    "",
-    "Constraints:",
-    "- Write a production-ready README focused on end users, not maintainers.",
-    "- Remove first-person developer notes and internal TODO-style guidance.",
-    "- Fix grammar, spelling, and wording issues before final output.",
-    "- Keep language clear, direct, and professional.",
-    "",
-    "Output Format:",
-    "1. Short product overview",
-    "2. Key capabilities",
-    "3. Installation",
-    "4. Usage steps",
-    "5. What users can accomplish",
-    "6. Commands and settings",
-    "7. License"
-  ].join("\n");
+    `Refined request: ${cleaned}`,
+    "Deliver a complete, production-ready answer for end users with clear language and practical steps."
+  ].join(" ");
 
   const planningPrompt = [
-    "You are an expert prompt editor.",
-    "",
-    "Original request:",
-    cleaned,
-    "",
-    "Do the following in order:",
-    "1. Rewrite the request in polished English.",
-    "2. Ask up to 3 critical clarifying questions only if required.",
-    "3. Provide a concrete execution plan to produce the final README.",
-    "4. Provide the final README text.",
-    "",
-    "Requirements:",
-    "- Prioritize user-facing guidance and outcomes.",
-    "- Correct spelling and awkward phrasing automatically.",
-    "- Avoid filler text and keep sections practical."
-  ].join("\n");
+    `Refined request: ${cleaned}`,
+    "Improve the wording first, then provide a polished final answer that is easy for non-experts to follow."
+  ].join(" ");
 
   const conciseExecutionPrompt = [
-    "Rewrite and execute this request immediately:",
-    cleaned,
-    "",
-    "Return only a production-ready README with:",
-    "- What the app does",
-    "- How to use it",
-    "- What users can accomplish",
-    "- Commands/settings users need",
-    "",
-    "Rules:",
-    "- Correct spelling and grammar.",
-    "- No developer-internal instructions.",
-    "- Keep content concise and actionable."
-  ].join("\n");
+    `Refined request: ${cleaned}`,
+    "Return a concise final answer focused on what to do and what result to expect."
+  ].join(" ");
 
   return [
     {

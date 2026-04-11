@@ -1,9 +1,3 @@
-<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" fill="none">
-  <rect width="128" height="128" rx="20" fill="#0F766E"/>
-  <path d="M28 32H100V48H28V32Z" fill="#CCFBF1"/>
-  <path d="M28 58H84V74H28V58Z" fill="#99F6E4"/>
-  <path d="M28 84H72V100H28V84Z" fill="#5EEAD4"/>
-  <circle cx="96" cy="88" r="16" fill="#FDE68A"/>
-  <path d="M96 76V100" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
-  <path d="M84 88H108" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-5 4.75h4.45c1.78 0 2.95 1.02 2.95 2.55 0 .94-.47 1.68-1.31 2.1 1.08.39 1.68 1.24 1.68 2.38 0 1.82-1.37 3.02-3.45 3.02H7V6.75Zm2.2 1.85v2.08h1.92c.67 0 1.1-.4 1.1-1.03 0-.64-.43-1.05-1.1-1.05H9.2Zm0 3.86v2.49h2.09c.8 0 1.31-.48 1.31-1.22 0-.77-.5-1.27-1.31-1.27H9.2Z"/>
 </svg>

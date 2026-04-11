@@ -5,6 +5,7 @@ import {
   refinePrompt,
   type PromptAnalysis,
   type PromptIssueCode,
+  type PromptVariant,
   type PromptTone
 } from "./refiner";
 
@@ -19,60 +20,184 @@ const ISSUE_TEMPLATES: Record<PromptIssueCode, string> = {
   missingOutputFormat: "Output Format:\n1. Brief answer\n2. Key reasoning\n3. Actionable next steps"
 };
 
-class SuggestionsProvider implements vscode.TreeDataProvider<vscode.TreeItem> {
-  private readonly emitter = new vscode.EventEmitter<vscode.TreeItem | undefined>();
+type SuggestionsNode =
+  | { kind: "empty" }
+  | { kind: "variantsHeader" }
+  | { kind: "variantOption"; index: number; variant: PromptVariant }
+  | { kind: "variantCopy"; index: number; prompt: string }
+  | { kind: "variantLine"; line: string }
+  | { kind: "score"; score: number; hasIssues: boolean }
+  | { kind: "healthy" }
+  | { kind: "issue"; code: PromptIssueCode; message: string; suggestion: string }
+  | { kind: "refineAction" };
+
+function createPromptPreviewLines(prompt: string, maxLines: number, wrapWidth: number): string[] {
+  const sourceLines = prompt
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .flatMap((line) => {
+      const trimmed = line.trim();
+      if (trimmed.length === 0) {
+        return [""];
+      }
+
+      const chunks: string[] = [];
+      let remaining = trimmed;
+
+      while (remaining.length > wrapWidth) {
+        const splitAt = remaining.lastIndexOf(" ", wrapWidth);
+        const boundary = splitAt > 0 ? splitAt : wrapWidth;
+        chunks.push(remaining.slice(0, boundary).trim());
+        remaining = remaining.slice(boundary).trim();
+      }
+
+      if (remaining.length > 0) {
+        chunks.push(remaining);
+      }
+
+      return chunks;
+    })
+    .filter((line) => line.length > 0);
+
+  if (sourceLines.length <= maxLines) {
+    return sourceLines;
+  }
+
+  const visible = sourceLines.slice(0, maxLines);
+  visible[maxLines - 1] = `${visible[maxLines - 1]} ...`;
+  return visible;
+}
+
+class SuggestionsProvider implements vscode.TreeDataProvider<SuggestionsNode> {
+  private readonly emitter = new vscode.EventEmitter<SuggestionsNode | undefined>();
   private analysis: PromptAnalysis | undefined;
+  private variants: PromptVariant[] | undefined;
   private isEmpty = true;
 
   readonly onDidChangeTreeData = this.emitter.event;
 
   update(analysis: PromptAnalysis | undefined, isEmpty: boolean): void {
     this.analysis = analysis;
+    this.variants = undefined;
     this.isEmpty = isEmpty;
     this.emitter.fire(undefined);
   }
 
-  getTreeItem(element: vscode.TreeItem): vscode.TreeItem {
-    return element;
+  showVariants(variants: PromptVariant[]): void {
+    this.variants = variants;
+    this.analysis = undefined;
+    this.isEmpty = false;
+    this.emitter.fire(undefined);
   }
 
-  getChildren(): vscode.TreeItem[] {
-    if (this.isEmpty) {
+  getTreeItem(element: SuggestionsNode): vscode.TreeItem {
+    switch (element.kind) {
+      case "empty":
+        return new vscode.TreeItem("Add or select a prompt to see suggestions.", vscode.TreeItemCollapsibleState.None);
+      case "variantsHeader": {
+        const item = new vscode.TreeItem("Better Prompt suggestions", vscode.TreeItemCollapsibleState.None);
+        item.description = "Generated from selected text";
+        return item;
+      }
+      case "variantOption": {
+        const item = new vscode.TreeItem(
+          `Option ${element.index + 1}: ${element.variant.title}`,
+          vscode.TreeItemCollapsibleState.Collapsed
+        );
+        item.description = element.variant.rationale;
+        return item;
+      }
+      case "variantCopy": {
+        const item = new vscode.TreeItem(`Copy Option ${element.index + 1}`, vscode.TreeItemCollapsibleState.None);
+        item.command = {
+          command: "betterPrompt.copyGeneratedPrompt",
+          title: `Copy Option ${element.index + 1}`,
+          arguments: [element.prompt]
+        };
+        return item;
+      }
+      case "variantLine": {
+        const item = new vscode.TreeItem(element.line, vscode.TreeItemCollapsibleState.None);
+        item.tooltip = element.line;
+        return item;
+      }
+      case "score": {
+        const item = new vscode.TreeItem(`Prompt quality score: ${element.score}/100`, vscode.TreeItemCollapsibleState.None);
+        item.description = element.hasIssues ? "Improvements available" : "Looks complete";
+        return item;
+      }
+      case "healthy":
+        return new vscode.TreeItem("No critical prompt issues found.", vscode.TreeItemCollapsibleState.None);
+      case "issue": {
+        const item = new vscode.TreeItem(element.message, vscode.TreeItemCollapsibleState.None);
+        item.description = element.suggestion;
+        item.command = {
+          command: "betterPrompt.applyIssueFix",
+          title: "Apply prompt fix",
+          arguments: [element.code]
+        };
+        return item;
+      }
+      case "refineAction": {
+        const item = new vscode.TreeItem("Refine + Copy active prompt", vscode.TreeItemCollapsibleState.None);
+        item.command = {
+          command: "betterPrompt.refineAndCopy",
+          title: "Refine + Copy active prompt"
+        };
+        return item;
+      }
+      default:
+        return new vscode.TreeItem("Suggestion", vscode.TreeItemCollapsibleState.None);
+    }
+  }
+
+  getChildren(element?: SuggestionsNode): SuggestionsNode[] {
+    if (element?.kind === "variantOption") {
+      const previewLines = createPromptPreviewLines(element.variant.prompt, 8, 72);
+      const lineNodes = previewLines.map((line) => ({ kind: "variantLine", line } as SuggestionsNode));
       return [
-        new vscode.TreeItem("Add or select a prompt to see suggestions.", vscode.TreeItemCollapsibleState.None)
+        { kind: "variantCopy", index: element.index, prompt: element.variant.prompt },
+        ...lineNodes
       ];
+    }
+
+    if (element) {
+      return [];
+    }
+
+    if (this.isEmpty) {
+      return [{ kind: "empty" }];
+    }
+
+    if (this.variants && this.variants.length > 0) {
+      const variantItems = this.variants.map((variant, index) => ({ kind: "variantOption", index, variant } as SuggestionsNode));
+      return [{ kind: "variantsHeader" }, ...variantItems];
     }
 
     if (!this.analysis) {
       return [];
     }
 
-    const scoreItem = new vscode.TreeItem(`Prompt quality score: ${this.analysis.score}/100`, vscode.TreeItemCollapsibleState.None);
-    scoreItem.description = this.analysis.issues.length === 0 ? "Looks complete" : "Improvements available";
-
-    const actionItem = new vscode.TreeItem("Refine + Copy active prompt", vscode.TreeItemCollapsibleState.None);
-    actionItem.command = {
-      command: "betterPrompt.refineAndCopy",
-      title: "Refine + Copy active prompt"
-    };
-
     if (this.analysis.issues.length === 0) {
-      const healthyItem = new vscode.TreeItem("No critical prompt issues found.", vscode.TreeItemCollapsibleState.None);
-      return [scoreItem, healthyItem, actionItem];
+      return [
+        { kind: "score", score: this.analysis.score, hasIssues: false },
+        { kind: "healthy" },
+        { kind: "refineAction" }
+      ];
     }
 
-    const issueItems = this.analysis.issues.map((issue) => {
-      const item = new vscode.TreeItem(issue.message, vscode.TreeItemCollapsibleState.None);
-      item.description = issue.suggestion;
-      item.command = {
-        command: "betterPrompt.applyIssueFix",
-        title: "Apply prompt fix",
-        arguments: [issue.code]
-      };
-      return item;
-    });
+    const issueItems = this.analysis.issues.map((issue) => ({
+      kind: "issue",
+      code: issue.code,
+      message: issue.message,
+      suggestion: issue.suggestion
+    } as SuggestionsNode));
 
-    return [scoreItem, ...issueItems, actionItem];
+    return [
+      { kind: "score", score: this.analysis.score, hasIssues: true },
+      ...issueItems,
+      { kind: "refineAction" }
+    ];
   }
 }
 
@@ -207,6 +332,16 @@ function getActivePromptSource(): string | undefined {
   return fullText.length > 0 ? fullText : undefined;
 }
 
+function getSelectedPromptSource(): string | undefined {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    return undefined;
+  }
+
+  const selected = editor.document.getText(editor.selection).trim();
+  return selected.length > 0 ? selected : undefined;
+}
+
 async function applyIssueFix(code: PromptIssueCode): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor) {
@@ -275,21 +410,78 @@ async function maybeShowOnboarding(context: vscode.ExtensionContext): Promise<vo
   }
 }
 
-function formatVariantMarkdown(index: number, title: string, original: string, prompt: string): string {
+function formatVariantMarkdown(index: number, title: string, prompt: string): string {
   const escaped = prompt.replace(/```/g, "``\\`");
-  const originalEscaped = original.replace(/```/g, "``\\`");
   return [
     `### Option ${index}: ${title}`,
-    "**Original**",
-    "```text",
-    originalEscaped,
-    "```",
-    "",
-    "**Refined**",
     "```text",
     escaped,
     "```",
     ""
+  ].join("\n");
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildVariantsWebviewHtml(variants: PromptVariant[]): string {
+  const cards = variants.map((variant, index) => {
+    const prompt = escapeHtml(variant.prompt);
+    const title = escapeHtml(variant.title);
+    const rationale = escapeHtml(variant.rationale);
+
+    return [
+      `<section class="card">`,
+      `  <div class="row">`,
+      `    <h3>Option ${index + 1}: ${title}</h3>`,
+      `    <button data-index="${index}" class="copy-btn">Copy</button>`,
+      `  </div>`,
+      `  <p>${rationale}</p>`,
+      `  <textarea readonly rows="8" data-index="${index}">${prompt}</textarea>`,
+      `</section>`
+    ].join("\n");
+  }).join("\n");
+
+  return [
+    "<!DOCTYPE html>",
+    "<html lang=\"en\">",
+    "<head>",
+    "  <meta charset=\"UTF-8\">",
+    "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+    "  <title>Better Prompt Variants</title>",
+    "  <style>",
+    "    :root { color-scheme: light dark; }",
+    "    body { font-family: var(--vscode-font-family); padding: 12px; color: var(--vscode-foreground); }",
+    "    .card { border: 1px solid var(--vscode-panel-border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--vscode-editor-background); }",
+    "    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }",
+    "    h3 { margin: 0; font-size: 13px; }",
+    "    p { margin: 6px 0 8px; color: var(--vscode-descriptionForeground); font-size: 12px; }",
+    "    textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 8px; border-radius: 6px; border: 1px solid var(--vscode-input-border); background: var(--vscode-input-background); color: var(--vscode-input-foreground); font-family: var(--vscode-editor-font-family); line-height: 1.35; }",
+    "    .copy-btn { border: 1px solid var(--vscode-button-border); background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-radius: 4px; padding: 4px 10px; cursor: pointer; }",
+    "    .copy-btn:hover { background: var(--vscode-button-hoverBackground); }",
+    "  </style>",
+    "</head>",
+    "<body>",
+    "  <h2>Better Prompt suggestions</h2>",
+    "  <p>Generated from selected text.</p>",
+    cards,
+    "  <script>",
+    "    const vscode = acquireVsCodeApi();",
+    "    document.querySelectorAll('.copy-btn').forEach((button) => {",
+    "      button.addEventListener('click', () => {",
+    "        const idx = Number(button.getAttribute('data-index'));",
+    "        vscode.postMessage({ command: 'copyOption', index: idx });",
+    "      });",
+    "    });",
+    "  </script>",
+    "</body>",
+    "</html>"
   ].join("\n");
 }
 
@@ -357,6 +549,66 @@ export function activate(context: vscode.ExtensionContext): void {
 
       await vscode.env.clipboard.writeText(promptText);
       vscode.window.showInformationMessage("Copied prompt to clipboard.");
+    }
+  );
+
+  const prepareBpForChatCommand = vscode.commands.registerCommand(
+    "betterPrompt.prepareBpForChat",
+    async () => {
+      let promptSource = getSelectedPromptSource();
+
+      if (!promptSource) {
+        const clipboardBefore = await vscode.env.clipboard.readText();
+
+        try {
+          // Try to copy highlighted text from the currently focused control (including Chat input).
+          await vscode.commands.executeCommand("editor.action.clipboardCopyAction");
+        } catch {
+          // Ignore copy errors and continue with fallback flows.
+        }
+
+        const clipboardAfter = await vscode.env.clipboard.readText();
+        if (clipboardAfter.trim().length > 0 && clipboardAfter !== clipboardBefore) {
+          promptSource = clipboardAfter;
+        }
+      }
+
+      if (!promptSource || promptSource.trim().length === 0) {
+        vscode.window.showWarningMessage("Select text first, then press Ctrl+Alt+Q.");
+        return;
+      }
+
+      const variants = buildPromptVariants(promptSource.trim(), getConfiguredTone());
+      const panel = vscode.window.createWebviewPanel(
+        "betterPrompt.variantsPanel",
+        "Better Prompt Variants",
+        vscode.ViewColumn.Beside,
+        {
+          enableScripts: true,
+          retainContextWhenHidden: true
+        }
+      );
+
+      panel.webview.html = buildVariantsWebviewHtml(variants);
+
+      const messageListener = panel.webview.onDidReceiveMessage(async (message: { command?: string; index?: number }) => {
+        if (message.command !== "copyOption") {
+          return;
+        }
+
+        const selectedIndex = typeof message.index === "number" ? message.index : -1;
+        const selectedVariant = selectedIndex >= 0 ? variants[selectedIndex] : undefined;
+        if (!selectedVariant) {
+          return;
+        }
+
+        await vscode.env.clipboard.writeText(selectedVariant.prompt);
+        vscode.window.showInformationMessage(`Copied Option ${selectedIndex + 1}.`);
+      });
+
+      panel.onDidDispose(() => {
+        messageListener.dispose();
+      });
     }
   );
 
@@ -459,10 +711,10 @@ export function activate(context: vscode.ExtensionContext): void {
     stream.progress("Analyzing your prompt and generating stronger variants...");
 
     const variants = buildPromptVariants(promptText, getConfiguredTone());
-    stream.markdown("## Better Prompt suggestions\n\nCopy any option and paste it into Copilot chat.");
+    stream.markdown("## Better Prompt suggestions\n\nHere are 3 refined prompt options. Copy any one and paste it into Copilot chat.");
 
     variants.forEach((variant, index) => {
-      stream.markdown(formatVariantMarkdown(index + 1, variant.title, promptText, variant.prompt));
+      stream.markdown(formatVariantMarkdown(index + 1, variant.title, variant.prompt));
       stream.button({
         command: "betterPrompt.copyGeneratedPrompt",
         title: `Copy Option ${index + 1}`,
@@ -513,6 +765,7 @@ export function activate(context: vscode.ExtensionContext): void {
     onTextChanged,
     refineAndCopyCommand,
     copyGeneratedPromptCommand,
+    prepareBpForChatCommand,
     refinePromptCommand,
     refineSelectionCommand,
     openPromptDraftCommand,
