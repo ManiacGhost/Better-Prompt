@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Patch release with documentation refinements and packaging update
+
 ## 1.0.0
 
 - Added optional external OpenAI-compatible model integration for refinement and variant generation

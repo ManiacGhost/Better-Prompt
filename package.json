@@ -2,7 +2,7 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
