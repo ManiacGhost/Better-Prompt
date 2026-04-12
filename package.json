@@ -2,7 +2,7 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "1.0.2",
+  "version": "1.0.6",
   "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
@@ -213,13 +213,16 @@
     "lint": "eslint src --ext ts",
     "package": "vsce package"
   },
+  "dependencies": {
+    "wordnet-db": "^3.1.14"
+  },
   "devDependencies": {
     "@types/node": "^20.12.12",
     "@types/vscode": "^1.90.0",
     "@typescript-eslint/eslint-plugin": "^7.8.0",
     "@typescript-eslint/parser": "^7.8.0",
+    "@vscode/vsce": "^3.0.0",
     "eslint": "^8.57.0",
-    "typescript": "5.5.4",
-    "@vscode/vsce": "^3.0.0"
+    "typescript": "5.5.4"
   }
 }

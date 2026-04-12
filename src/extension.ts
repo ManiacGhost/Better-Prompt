@@ -900,10 +900,6 @@ export function activate(context: vscode.ExtensionContext): void {
 
       panel.webview.html = buildVariantsWebviewHtml(variants, variantsAttempt.source, variantsAttempt.reason);
 
-      if (variantsAttempt.source === "local" && variantsAttempt.reason) {
-        vscode.window.showInformationMessage(`Using built-in fallback for variants: ${variantsAttempt.reason}`);
-      }
-
       const messageListener = panel.webview.onDidReceiveMessage(async (message: { command?: string; index?: number }) => {
         if (message.command !== "copyOption") {
           return;

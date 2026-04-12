@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.6
+- **REVERT**: Disabled overly-aggressive intra-word space removal that was deleting inter-word spaces
+- Now focuses on: leetspeak correction (t0o→too), typo fixes, and contextual language detection
+- Preserves all normal word boundaries and spacing
+
+## 1.0.5
+- **CRITICAL FIX**: Fixed regression where all spaces were being removed from text
+- Refined intra-word space cleaning to preserve spaces between words
+- Separated leetspeak normalization from space removal logic
+
+## 1.0.4
+- Fixed number substitution (leetspeak): "t0o" → "too", "5pell" → "spell"
+- Fixed intra-word spaces: "c olor" → "color"
+- Added context-aware language detection: "renglisch" in language context → "english" (not relish)
+- Relaxed fuzzy matching thresholds for short words (improves accuracy on typos)
+- Added 24+ language names for intelligent correction
+
+## 1.0.3
+
+- Improved fallback refinement quality with stronger generalized spelling and grammar correction
+- Added WordNet-backed lexical candidate support for broader typo recovery
+- Reduced noisy fallback UX by relying on in-panel source status
+
 ## 1.0.1
 
 - Patch release with documentation refinements and packaging update
