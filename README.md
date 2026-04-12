@@ -1,176 +1,131 @@
-# Better Prompt
+# 🚀 Better Prompt
 
-Better Prompt is a VS Code extension project that converts rough human draft prompts into clear, structured, and reusable prompts.
+<div align="center">
+  <strong>Transform messy ideas into structured, high-quality prompts — instantly.</strong><br>
+  ⚡ Built for developers • 🧠 Optimized for LLMs • 🔌 Native to VS Code
+</div>
 
-It supports three primary usage routes:
-1. Editor command route (refine one draft)
-2. Side panel variants route (generate three alternatives)
-3. Copilot chat route via @betterprompt /bp
+✨ **What is Better Prompt?**
 
-The extension can run in two generation modes:
-1. External OpenAI-compatible model mode
-2. Built-in local fallback mode (automatic on config or API failure)
+Better Prompt is a VS Code extension that takes your rough, unclear prompts and turns them into clean, structured, and reusable instructions.
 
-## Project Overview
+No more guessing what to write. No more trial-and-error prompting.  
+Just write what you mean — **Better Prompt** handles the rest.
 
-This repository contains the extension source, build artifacts, and docs used to package and ship Better Prompt.
+### 🎯 Why Use It?
 
-Core files:
-- [src/extension.ts](src/extension.ts)
-- [src/refiner.ts](src/refiner.ts)
-- [package.json](package.json)
-- [docs/EXTENSION_WORKING.md](docs/EXTENSION_WORKING.md)
+- 🧠 Get better AI outputs with **zero** prompt engineering effort
+- ⚡ Stay inside VS Code — no context switching
+- 🔁 Generate multiple prompt variations instantly
+- 🛡️ Always works — even without API (fallback mode)
+- 📊 Transparent output (know when API vs fallback is used)
 
-## Extension Description
+### 🛣️ 3 Ways to Use Better Prompt
 
-Better Prompt improves user-written prompts that are vague, malformed, or underspecified.
+| Route       | Best For          | Output                          |
+|-------------|-------------------|---------------------------------|
+| 🟢 **Refine**   | Quick fixes       | 1 improved prompt               |
+| 🔵 **Variants** | Exploration       | 3 alternatives                  |
+| 🟣 **Chat**     | Flow usage        | 3 conversational outputs        |
 
-What it does:
-1. Normalizes messy human text (typos, shorthand, malformed phrases)
-2. Strengthens clarity and intent
-3. Produces structured outputs that are easier to reuse with AI assistants
-4. Shows whether output came from external model processing or local fallback processing
-
-## Architecture Flow
+### 🧭 How It Works (At a Glance)
 
 ```mermaid
-flowchart TD
-  A[User Input] --> B{Entry Route}
-  B --> C[Refine Prompt Command]
-  B --> D[Variants Side Panel]
-  B --> E[Copilot Chat /bp]
+flowchart LR
+  A[Write Draft Prompt] --> B[Choose Route]
+  B --> C[Refine One]
+  B --> D[Get Variants]
+  B --> E[Copilot Chat]
   C --> F[Processing Engine]
   D --> F
   E --> F
-  F --> G{External Model Enabled and Valid Config?}
-  G -->|Yes| H[Call OpenAI-compatible API]
-  G -->|No| I[Use Local Refiner]
-  H --> J{Valid API Response?}
-  J -->|Yes| K[Use External Result]
-  J -->|No| I
-  I --> L[Generate Fallback Result]
-  K --> M[Display Refined Output]
-  L --> M
-  M --> N[Show Source Status and Reason]
-```
+  F --> G{API Available?}
+  G -->|Yes| H[Use External Model]
+  G -->|No| I[Use Local Logic]
+  H --> J[Final Output]
+  I --> J
+  J --> K[Show Result]
+🚀 Usage
+🟢 1. Refine a Single Prompt
+Best for: quick improvements
+#mermaid-diagram-mermaid-dm0ehcn{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#ccc;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-diagram-mermaid-dm0ehcn .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-dm0ehcn .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-dm0ehcn .error-icon{fill:#a44141;}#mermaid-diagram-mermaid-dm0ehcn .error-text{fill:#ddd;stroke:#ddd;}#mermaid-diagram-mermaid-dm0ehcn .edge-thickness-normal{stroke-width:1px;}#mermaid-diagram-mermaid-dm0ehcn .edge-thickness-thick{stroke-width:3.5px;}#mermaid-diagram-mermaid-dm0ehcn .edge-pattern-solid{stroke-dasharray:0;}#mermaid-diagram-mermaid-dm0ehcn .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-diagram-mermaid-dm0ehcn .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-diagram-mermaid-dm0ehcn .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-diagram-mermaid-dm0ehcn .marker{fill:lightgrey;stroke:lightgrey;}#mermaid-diagram-mermaid-dm0ehcn .marker.cross{stroke:lightgrey;}#mermaid-diagram-mermaid-dm0ehcn svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#mermaid-diagram-mermaid-dm0ehcn p{margin:0;}#mermaid-diagram-mermaid-dm0ehcn .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#ccc;}#mermaid-diagram-mermaid-dm0ehcn .cluster-label text{fill:#F9FFFE;}#mermaid-diagram-mermaid-dm0ehcn .cluster-label span{color:#F9FFFE;}#mermaid-diagram-mermaid-dm0ehcn .cluster-label span p{background-color:transparent;}#mermaid-diagram-mermaid-dm0ehcn .label text,#mermaid-diagram-mermaid-dm0ehcn span{fill:#ccc;color:#ccc;}#mermaid-diagram-mermaid-dm0ehcn .node rect,#mermaid-diagram-mermaid-dm0ehcn .node circle,#mermaid-diagram-mermaid-dm0ehcn .node ellipse,#mermaid-diagram-mermaid-dm0ehcn .node polygon,#mermaid-diagram-mermaid-dm0ehcn .node path{fill:#1f2020;stroke:#ccc;stroke-width:1px;}#mermaid-diagram-mermaid-dm0ehcn .rough-node .label text,#mermaid-diagram-mermaid-dm0ehcn .node .label text,#mermaid-diagram-mermaid-dm0ehcn .image-shape .label,#mermaid-diagram-mermaid-dm0ehcn .icon-shape .label{text-anchor:middle;}#mermaid-diagram-mermaid-dm0ehcn .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-diagram-mermaid-dm0ehcn .rough-node .label,#mermaid-diagram-mermaid-dm0ehcn .node .label,#mermaid-diagram-mermaid-dm0ehcn .image-shape .label,#mermaid-diagram-mermaid-dm0ehcn .icon-shape .label{text-align:center;}#mermaid-diagram-mermaid-dm0ehcn .node.clickable{cursor:pointer;}#mermaid-diagram-mermaid-dm0ehcn .root .anchor path{fill:lightgrey!important;stroke-width:0;stroke:lightgrey;}#mermaid-diagram-mermaid-dm0ehcn .arrowheadPath{fill:lightgrey;}#mermaid-diagram-mermaid-dm0ehcn .edgePath .path{stroke:lightgrey;stroke-width:2.0px;}#mermaid-diagram-mermaid-dm0ehcn .flowchart-link{stroke:lightgrey;fill:none;}#mermaid-diagram-mermaid-dm0ehcn .edgeLabel{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-dm0ehcn .edgeLabel p{background-color:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-dm0ehcn .edgeLabel rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-dm0ehcn .labelBkg{background-color:rgba(87.75, 87.75, 87.75, 0.5);}#mermaid-diagram-mermaid-dm0ehcn .cluster rect{fill:hsl(180, 1.5873015873%, 28.3529411765%);stroke:rgba(255, 255, 255, 0.25);stroke-width:1px;}#mermaid-diagram-mermaid-dm0ehcn .cluster text{fill:#F9FFFE;}#mermaid-diagram-mermaid-dm0ehcn .cluster span{color:#F9FFFE;}#mermaid-diagram-mermaid-dm0ehcn div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(20, 1.5873015873%, 12.3529411765%);border:1px solid rgba(255, 255, 255, 0.25);border-radius:2px;pointer-events:none;z-index:100;}#mermaid-diagram-mermaid-dm0ehcn .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#ccc;}#mermaid-diagram-mermaid-dm0ehcn rect.text{fill:none;stroke-width:0;}#mermaid-diagram-mermaid-dm0ehcn .icon-shape,#mermaid-diagram-mermaid-dm0ehcn .image-shape{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-dm0ehcn .icon-shape p,#mermaid-diagram-mermaid-dm0ehcn .image-shape p{background-color:hsl(0, 0%, 34.4117647059%);padding:2px;}#mermaid-diagram-mermaid-dm0ehcn .icon-shape rect,#mermaid-diagram-mermaid-dm0ehcn .image-shape rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-dm0ehcn :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}Run CommandEnter / Select TextRefine PromptGet Clean Output
+How to use:
 
-## Route Process Diagrams
+Press Ctrl + Shift + P → Better Prompt: Refine Prompt
+Or: Select text → Right-click → Refine
 
-### Route 1: Editor Command Route
+🔵 2. Generate 3 Variants (Side Panel)
+Best for: comparing styles
+#mermaid-diagram-mermaid-m45da2n{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#ccc;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-diagram-mermaid-m45da2n .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-m45da2n .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-m45da2n .error-icon{fill:#a44141;}#mermaid-diagram-mermaid-m45da2n .error-text{fill:#ddd;stroke:#ddd;}#mermaid-diagram-mermaid-m45da2n .edge-thickness-normal{stroke-width:1px;}#mermaid-diagram-mermaid-m45da2n .edge-thickness-thick{stroke-width:3.5px;}#mermaid-diagram-mermaid-m45da2n .edge-pattern-solid{stroke-dasharray:0;}#mermaid-diagram-mermaid-m45da2n .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-diagram-mermaid-m45da2n .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-diagram-mermaid-m45da2n .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-diagram-mermaid-m45da2n .marker{fill:lightgrey;stroke:lightgrey;}#mermaid-diagram-mermaid-m45da2n .marker.cross{stroke:lightgrey;}#mermaid-diagram-mermaid-m45da2n svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#mermaid-diagram-mermaid-m45da2n p{margin:0;}#mermaid-diagram-mermaid-m45da2n .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#ccc;}#mermaid-diagram-mermaid-m45da2n .cluster-label text{fill:#F9FFFE;}#mermaid-diagram-mermaid-m45da2n .cluster-label span{color:#F9FFFE;}#mermaid-diagram-mermaid-m45da2n .cluster-label span p{background-color:transparent;}#mermaid-diagram-mermaid-m45da2n .label text,#mermaid-diagram-mermaid-m45da2n span{fill:#ccc;color:#ccc;}#mermaid-diagram-mermaid-m45da2n .node rect,#mermaid-diagram-mermaid-m45da2n .node circle,#mermaid-diagram-mermaid-m45da2n .node ellipse,#mermaid-diagram-mermaid-m45da2n .node polygon,#mermaid-diagram-mermaid-m45da2n .node path{fill:#1f2020;stroke:#ccc;stroke-width:1px;}#mermaid-diagram-mermaid-m45da2n .rough-node .label text,#mermaid-diagram-mermaid-m45da2n .node .label text,#mermaid-diagram-mermaid-m45da2n .image-shape .label,#mermaid-diagram-mermaid-m45da2n .icon-shape .label{text-anchor:middle;}#mermaid-diagram-mermaid-m45da2n .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-diagram-mermaid-m45da2n .rough-node .label,#mermaid-diagram-mermaid-m45da2n .node .label,#mermaid-diagram-mermaid-m45da2n .image-shape .label,#mermaid-diagram-mermaid-m45da2n .icon-shape .label{text-align:center;}#mermaid-diagram-mermaid-m45da2n .node.clickable{cursor:pointer;}#mermaid-diagram-mermaid-m45da2n .root .anchor path{fill:lightgrey!important;stroke-width:0;stroke:lightgrey;}#mermaid-diagram-mermaid-m45da2n .arrowheadPath{fill:lightgrey;}#mermaid-diagram-mermaid-m45da2n .edgePath .path{stroke:lightgrey;stroke-width:2.0px;}#mermaid-diagram-mermaid-m45da2n .flowchart-link{stroke:lightgrey;fill:none;}#mermaid-diagram-mermaid-m45da2n .edgeLabel{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-m45da2n .edgeLabel p{background-color:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-m45da2n .edgeLabel rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-m45da2n .labelBkg{background-color:rgba(87.75, 87.75, 87.75, 0.5);}#mermaid-diagram-mermaid-m45da2n .cluster rect{fill:hsl(180, 1.5873015873%, 28.3529411765%);stroke:rgba(255, 255, 255, 0.25);stroke-width:1px;}#mermaid-diagram-mermaid-m45da2n .cluster text{fill:#F9FFFE;}#mermaid-diagram-mermaid-m45da2n .cluster span{color:#F9FFFE;}#mermaid-diagram-mermaid-m45da2n div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(20, 1.5873015873%, 12.3529411765%);border:1px solid rgba(255, 255, 255, 0.25);border-radius:2px;pointer-events:none;z-index:100;}#mermaid-diagram-mermaid-m45da2n .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#ccc;}#mermaid-diagram-mermaid-m45da2n rect.text{fill:none;stroke-width:0;}#mermaid-diagram-mermaid-m45da2n .icon-shape,#mermaid-diagram-mermaid-m45da2n .image-shape{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-m45da2n .icon-shape p,#mermaid-diagram-mermaid-m45da2n .image-shape p{background-color:hsl(0, 0%, 34.4117647059%);padding:2px;}#mermaid-diagram-mermaid-m45da2n .icon-shape rect,#mermaid-diagram-mermaid-m45da2n .image-shape rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-m45da2n :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}Select TextGenerate 3 OptionsView in PanelCopy Best One
+How to use:
 
-Commands:
-- Better Prompt: Refine Prompt
-- Better Prompt: Refine Selected Text
-- Better Prompt: Refine + Copy Active Prompt
+Select your draft
+Run: Show Suggestions in Side Panel
+Pick the best version
 
-```mermaid
-flowchart LR
-  A[User runs refine command] --> B[Collect input text]
-  B --> C[Run refinement pipeline]
-  C --> D[Open refined prompt in editor]
-  D --> E[Optional clipboard copy]
-  E --> F[Show status: external or fallback]
-```
+🟣 3. Use Inside Copilot Chat
+Best for: real-time workflows
+#mermaid-diagram-mermaid-xlh7w8q{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;fill:#ccc;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#mermaid-diagram-mermaid-xlh7w8q .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-xlh7w8q .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#mermaid-diagram-mermaid-xlh7w8q .error-icon{fill:#a44141;}#mermaid-diagram-mermaid-xlh7w8q .error-text{fill:#ddd;stroke:#ddd;}#mermaid-diagram-mermaid-xlh7w8q .edge-thickness-normal{stroke-width:1px;}#mermaid-diagram-mermaid-xlh7w8q .edge-thickness-thick{stroke-width:3.5px;}#mermaid-diagram-mermaid-xlh7w8q .edge-pattern-solid{stroke-dasharray:0;}#mermaid-diagram-mermaid-xlh7w8q .edge-thickness-invisible{stroke-width:0;fill:none;}#mermaid-diagram-mermaid-xlh7w8q .edge-pattern-dashed{stroke-dasharray:3;}#mermaid-diagram-mermaid-xlh7w8q .edge-pattern-dotted{stroke-dasharray:2;}#mermaid-diagram-mermaid-xlh7w8q .marker{fill:lightgrey;stroke:lightgrey;}#mermaid-diagram-mermaid-xlh7w8q .marker.cross{stroke:lightgrey;}#mermaid-diagram-mermaid-xlh7w8q svg{font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:16px;}#mermaid-diagram-mermaid-xlh7w8q p{margin:0;}#mermaid-diagram-mermaid-xlh7w8q .label{font-family:"trebuchet ms",verdana,arial,sans-serif;color:#ccc;}#mermaid-diagram-mermaid-xlh7w8q .cluster-label text{fill:#F9FFFE;}#mermaid-diagram-mermaid-xlh7w8q .cluster-label span{color:#F9FFFE;}#mermaid-diagram-mermaid-xlh7w8q .cluster-label span p{background-color:transparent;}#mermaid-diagram-mermaid-xlh7w8q .label text,#mermaid-diagram-mermaid-xlh7w8q span{fill:#ccc;color:#ccc;}#mermaid-diagram-mermaid-xlh7w8q .node rect,#mermaid-diagram-mermaid-xlh7w8q .node circle,#mermaid-diagram-mermaid-xlh7w8q .node ellipse,#mermaid-diagram-mermaid-xlh7w8q .node polygon,#mermaid-diagram-mermaid-xlh7w8q .node path{fill:#1f2020;stroke:#ccc;stroke-width:1px;}#mermaid-diagram-mermaid-xlh7w8q .rough-node .label text,#mermaid-diagram-mermaid-xlh7w8q .node .label text,#mermaid-diagram-mermaid-xlh7w8q .image-shape .label,#mermaid-diagram-mermaid-xlh7w8q .icon-shape .label{text-anchor:middle;}#mermaid-diagram-mermaid-xlh7w8q .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#mermaid-diagram-mermaid-xlh7w8q .rough-node .label,#mermaid-diagram-mermaid-xlh7w8q .node .label,#mermaid-diagram-mermaid-xlh7w8q .image-shape .label,#mermaid-diagram-mermaid-xlh7w8q .icon-shape .label{text-align:center;}#mermaid-diagram-mermaid-xlh7w8q .node.clickable{cursor:pointer;}#mermaid-diagram-mermaid-xlh7w8q .root .anchor path{fill:lightgrey!important;stroke-width:0;stroke:lightgrey;}#mermaid-diagram-mermaid-xlh7w8q .arrowheadPath{fill:lightgrey;}#mermaid-diagram-mermaid-xlh7w8q .edgePath .path{stroke:lightgrey;stroke-width:2.0px;}#mermaid-diagram-mermaid-xlh7w8q .flowchart-link{stroke:lightgrey;fill:none;}#mermaid-diagram-mermaid-xlh7w8q .edgeLabel{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-xlh7w8q .edgeLabel p{background-color:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-xlh7w8q .edgeLabel rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-xlh7w8q .labelBkg{background-color:rgba(87.75, 87.75, 87.75, 0.5);}#mermaid-diagram-mermaid-xlh7w8q .cluster rect{fill:hsl(180, 1.5873015873%, 28.3529411765%);stroke:rgba(255, 255, 255, 0.25);stroke-width:1px;}#mermaid-diagram-mermaid-xlh7w8q .cluster text{fill:#F9FFFE;}#mermaid-diagram-mermaid-xlh7w8q .cluster span{color:#F9FFFE;}#mermaid-diagram-mermaid-xlh7w8q div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:"trebuchet ms",verdana,arial,sans-serif;font-size:12px;background:hsl(20, 1.5873015873%, 12.3529411765%);border:1px solid rgba(255, 255, 255, 0.25);border-radius:2px;pointer-events:none;z-index:100;}#mermaid-diagram-mermaid-xlh7w8q .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#ccc;}#mermaid-diagram-mermaid-xlh7w8q rect.text{fill:none;stroke-width:0;}#mermaid-diagram-mermaid-xlh7w8q .icon-shape,#mermaid-diagram-mermaid-xlh7w8q .image-shape{background-color:hsl(0, 0%, 34.4117647059%);text-align:center;}#mermaid-diagram-mermaid-xlh7w8q .icon-shape p,#mermaid-diagram-mermaid-xlh7w8q .image-shape p{background-color:hsl(0, 0%, 34.4117647059%);padding:2px;}#mermaid-diagram-mermaid-xlh7w8q .icon-shape rect,#mermaid-diagram-mermaid-xlh7w8q .image-shape rect{opacity:0.5;background-color:hsl(0, 0%, 34.4117647059%);fill:hsl(0, 0%, 34.4117647059%);}#mermaid-diagram-mermaid-xlh7w8q :root{--mermaid-font-family:"trebuchet ms",verdana,arial,sans-serif;}Type /bp CommandGenerate VariantsShow in ChatCopy & Use
+Example:
+text/bp i want better prompt for api design
+⚙️ Smart Processing Engine
+Better Prompt automatically decides how to generate your output:
 
-### Route 2: Variants Side Panel Route
+✅ Uses external model (if configured)
+🔁 Falls back to local logic (if API fails)
 
-Command:
-- Better Prompt: Show Suggestions in Side Panel
+You always get a result — no failures.
+📦 Installation
+From VS Code Marketplace
 
-```mermaid
-flowchart LR
-  A[User selects text or chat input text] --> B[Generate 3 prompt variants]
-  B --> C[Open Better Prompt Variants webview]
-  C --> D[Show source banner and reason]
-  D --> E[Copy button per option]
-```
+Open VS Code
+Go to the Extensions view
+Search for Better Prompt
+Click Install
 
-### Route 3: Copilot Chat Route
+From VSIX
 
-Usage:
-- @betterprompt /bp your draft text
+Open Extensions view
+Click the ... menu → Install from VSIX
+Select your .vsix file
 
-```mermaid
-flowchart LR
-  A[User sends /bp command in chat] --> B[Build 3 refined variants]
-  B --> C[Stream results in chat]
-  C --> D[Show copy buttons]
-  D --> E[Show fallback note when external is unavailable]
-```
+📚 Commands
 
-## Installation
 
-From Marketplace:
-1. Open VS Code
-2. Open Extensions
-3. Search for Better Prompt
-4. Install
 
-From local VSIX:
-1. Open Extensions view
-2. Use Install from VSIX
-3. Select your packaged file
 
-## How To Use All Three Routes
 
-### 1. Editor Command Route
 
-Best for direct one-shot refinement.
 
-Steps:
-1. Open Command Palette
-2. Run Better Prompt: Refine Prompt
-3. Paste your draft prompt
-4. Review refined output in the generated document
 
-Alternative command route:
-1. Select text in the editor
-2. Run Better Prompt: Refine Selected Text
 
-### 2. Variants Side Panel Route
 
-Best for choice-based refinement when you want multiple styles.
 
-Steps:
-1. Select your draft text in editor, or focus draft text in chat input
-2. Run Better Prompt: Show Suggestions in Side Panel
-3. Compare Option 1, 2, and 3
-4. Use Copy on the best variant
 
-Tip: The panel now displays a source status banner so you can confirm if output is external-model based or fallback-based.
 
-### 3. Copilot Chat Route
 
-Best for conversational prompt improvement during active coding sessions.
 
-Steps:
-1. Open Copilot Chat
-2. Send:
 
-```text
-@betterprompt /bp i wrt bter prmpt to lean AI tools
-```
 
-3. Review the 3 returned options
-4. Click Copy Option and reuse it
 
-## Commands
 
-| Command | Description |
-| --- | --- |
-| Better Prompt: Refine Prompt | Refine manually entered text |
-| Better Prompt: Refine Selected Text | Refine selected editor content |
-| Better Prompt: Refine + Copy Active Prompt | Refine and copy in one step |
-| Better Prompt: Show Suggestions in Side Panel | Generate and inspect 3 variants in webview |
-| Better Prompt: Open Prompt Draft | Open guided draft template |
-| Better Prompt: Refresh Suggestions | Refresh the Suggestions tree view |
 
-## Configuration
 
-Use these settings in VS Code:
 
-```json
-{
+
+
+
+
+
+
+
+
+
+
+
+CommandWhat it doesRefine PromptImprove manual inputRefine Selected TextImprove selected contentRefine + Copy Active PromptOne-step refine + copyShow Suggestions in Side PanelGenerate 3 variantsOpen Prompt DraftGuided prompt writingRefresh SuggestionsReload panel
+⚙️ Configuration
+JSON{
   "betterPrompt.defaultTone": "professional",
   "betterPrompt.copyToClipboard": true,
   "betterPrompt.showOnboardingOnFirstRun": true,
@@ -180,41 +135,15 @@ Use these settings in VS Code:
   "betterPrompt.externalModel": "gpt-4.1-mini",
   "betterPrompt.externalModelTimeoutMs": 20000
 }
-```
-
-Settings summary:
-1. betterPrompt.defaultTone: professional, concise, detailed, friendly
-2. betterPrompt.copyToClipboard: auto-copy refined text
-3. betterPrompt.showOnboardingOnFirstRun: first-run tips
-4. betterPrompt.useExternalModel: enable external AI model calls
-5. betterPrompt.externalModelApiKey: API key for external provider
-6. betterPrompt.externalModelBaseUrl: OpenAI-compatible base URL
-7. betterPrompt.externalModel: model ID
-8. betterPrompt.externalModelTimeoutMs: request timeout in milliseconds
-
-## Development
-
-Build:
-
-```bash
-npm run compile
-```
-
-Package:
-
-```bash
+🛠️ Development
+Bashnpm run compile
 npm run package
-```
+To run locally: Press F5 in VS Code.
+🤝 Contributing
+PRs and ideas are welcome!
+📄 License
+MIT License
 
-Run extension in dev host:
-1. Press F5 in VS Code
-2. Test all three routes
-3. Confirm source banner and fallback notes for debugging
-
-## Contributing
-
-Contributions are welcome through issues and pull requests.
-
-## License
-
-MIT
+💡 Final Thought
+Writing good prompts shouldn’t be a skill barrier.
+Better Prompt makes it automatic.

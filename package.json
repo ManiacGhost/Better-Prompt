@@ -2,17 +2,17 @@
   "name": "better-prompt",
   "displayName": "Better Prompt",
   "description": "Refine rough prompts into clear, structured prompts for chat tools.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "HarshPandey",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/open-community/better-prompt.git"
+    "url": "https://github.com/ManiacGhost/Better-Prompt.git"
   },
   "bugs": {
-    "url": "https://github.com/open-community/better-prompt/issues"
+    "url": "https://github.com/ManiacGhost/Better-Prompt/issues"
   },
-  "homepage": "https://github.com/open-community/better-prompt#readme",
+  "homepage": "https://github.com/ManiacGhost/Better-Prompt#readme",
   "engines": {
     "vscode": "^1.90.0"
   },
